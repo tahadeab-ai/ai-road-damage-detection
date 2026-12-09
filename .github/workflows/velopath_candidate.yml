@@ -48,7 +48,9 @@ jobs:
 
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$build_tools/aapt" dump badging "$apk" > "$staging/manifest.txt"
-          grep -F "package: name='ai.velopath.roadguard' versionCode='8' versionName='2.4.1'" "$staging/manifest.txt"
+          # Flutter 3.29 adds 2000 to the base version code for ARM64 splits.
+          sed -n '1p' "$staging/manifest.txt"
+          grep -F "package: name='ai.velopath.roadguard' versionCode='2008' versionName='2.4.1'" "$staging/manifest.txt"
           "$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$staging/signing.txt"
 
           unzip -Z1 "$apk" > "$staging/entries.txt"
@@ -82,7 +84,7 @@ jobs:
             echo '~~~text'
             cat "$staging/APK.sha256" "$staging/signing.txt" "$staging/native-libraries.txt" "$staging/models.sha256"
             echo '~~~'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Retain testing APK
         if: vars.VELOPATH_FREE_ARTIFACT_STORAGE_CONFIRMED == 'true'
