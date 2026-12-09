@@ -1,0 +1,95 @@
+name: VeloPath ARM64 release candidate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - mobile_app/pubspec.yaml
+      - .github/workflows/velopath_candidate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'release/velopath-v2.4.1-rc.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile_app
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+
+      - name: Resolve locked dependencies and build ARM64 APK
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --no-pub --target-platform android-arm64 --split-per-abi
+
+      - name: Verify APK and record build evidence
+        run: |
+          staging=build/candidate
+          mkdir -p "$staging"
+          apk="$staging/VeloPath-AI-v2.4.1-rc.1-arm64-testing.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$apk"
+
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$build_tools/aapt" dump badging "$apk" > "$staging/manifest.txt"
+          grep -F "package: name='ai.velopath.roadguard' versionCode='8' versionName='2.4.1'" "$staging/manifest.txt"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk" > "$staging/signing.txt"
+
+          unzip -Z1 "$apk" > "$staging/entries.txt"
+          grep '^lib/arm64-v8a/.*\.so$' "$staging/entries.txt" > "$staging/native-libraries.txt"
+          grep -Fx 'lib/arm64-v8a/libvelopath_engine.so' "$staging/native-libraries.txt"
+          grep -E '/libtensorflowlite_(jni|c)\.so$' "$staging/native-libraries.txt"
+          if grep -E '^lib/[^/]+/.*\.so$' "$staging/entries.txt" | grep -v '^lib/arm64-v8a/'; then
+            echo "Unexpected native architecture in ARM64 candidate" >&2
+            exit 1
+          fi
+
+          model_dir=assets/flutter_assets/assets/models
+          for model in model_manifest.json road_gate.tflite road_damage_yolo11n_float16.tflite yolo11n_int8.tflite; do
+            unzip -p "$apk" "$model_dir/$model" | sha256sum | sed "s/  -$/  $model/"
+          done > "$staging/models.sha256"
+          unzip -p "$apk" "$model_dir/model_manifest.json" > "$staging/model_manifest.json"
+          expected_model_hash="$(jq -er .tflite_sha256 "$staging/model_manifest.json")"
+          grep -Fx "$expected_model_hash  yolo11n_int8.tflite" "$staging/models.sha256"
+          rm "$staging/entries.txt"
+
+          (
+            cd "$staging"
+            sha256sum "$(basename "$apk")" > APK.sha256
+          )
+          {
+            echo '### VeloPath testing APK'
+            echo
+            echo "Source commit: $(git rev-parse HEAD)"
+            echo "APK size: $(wc -c < "$apk") bytes"
+            echo
+            echo '~~~text'
+            cat "$staging/APK.sha256" "$staging/signing.txt" "$staging/native-libraries.txt" "$staging/models.sha256"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain testing APK
+        if: vars.VELOPATH_FREE_ARTIFACT_STORAGE_CONFIRMED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: velopath-v2.4.1-rc.1-arm64-testing
+          path: mobile_app/build/candidate/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
