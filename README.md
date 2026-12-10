@@ -15,7 +15,6 @@
 [![Neural Engine](https://img.shields.io/badge/Engine-Rust_SIMD_%2B_LiteRT_INT8-DEA584.svg?style=for-the-badge&logo=rust)](rust_core/)
 [![Mobile Framework](https://img.shields.io/badge/Mobile-Flutter_3.29_Cyber_HUD-02569B.svg?style=for-the-badge&logo=flutter)](mobile_app/)
 [![Benchmark Standard](https://img.shields.io/badge/Benchmark-RDD2022_Certified-10B981.svg?style=for-the-badge)](notebooks/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 <br>
 
@@ -182,7 +181,6 @@ ai-road-damage-detection/
 ├── src/road_damage/            # Core Python RDD2022 training, evaluation & metrics package
 ├── tests/                      # Python unit & integration test suite
 ├── .gitignore                  # Production Git ignore rules
-├── LICENSE                     # MIT License
 ├── pyproject.toml              # Modern Python packaging configuration
 ├── requirements.txt            # Python development dependencies
 └── README.md                   # Flagship Enterprise Documentation
@@ -227,7 +225,7 @@ Open [`notebooks/VeloPath_Colab_Master_Pipeline.ipynb`](notebooks/VeloPath_Colab
 
 ## 📄 License & Author
 
-This project is open-source under the **[MIT License](LICENSE)**.
+No repository-wide license file is currently published. See [Contributing and attribution](CONTRIBUTING.md) for the distinction between source code, datasets, model weights, and release assets.
 
 **Architect & Principal Engineer:**  
 **Taha Mohamed Dhiab** ([@tahadeab-ai](https://github.com/tahadeab-ai))  
