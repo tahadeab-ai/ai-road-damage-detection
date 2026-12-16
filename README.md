@@ -10,19 +10,20 @@
   <img src="docs/assets/velopath_hero_banner.png" alt="VeloPath AI Hero Banner" width="100%">
 </p>
 
-[![Release: v2.4.0](https://img.shields.io/badge/Release-v2.4.0_Turbo-00F0FF.svg?style=for-the-badge&logo=github)](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/tag/v2.4.0)
+[![Latest release](https://img.shields.io/github/v/release/tahadeab-ai/ai-road-damage-detection?style=for-the-badge&logo=github)](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/latest)
 [![Target Platform](https://img.shields.io/badge/Platform-Android_ARM64_%7C_Linux_Edge_%7C_Colab-FF6B00.svg?style=for-the-badge&logo=android)](https://github.com/tahadeab-ai/ai-road-damage-detection/releases)
-[![Neural Engine](https://img.shields.io/badge/Engine-Rust_SIMD_%2B_LiteRT_INT8-DEA584.svg?style=for-the-badge&logo=rust)](rust_core/)
+[![Neural engine](https://img.shields.io/badge/Engine-Rust_%2B_TFLite-DEA584.svg?style=for-the-badge&logo=rust)](rust_core/)
 [![Mobile Framework](https://img.shields.io/badge/Mobile-Flutter_3.29_Cyber_HUD-02569B.svg?style=for-the-badge&logo=flutter)](mobile_app/)
-[![Benchmark Standard](https://img.shields.io/badge/Benchmark-RDD2022_Certified-10B981.svg?style=for-the-badge)](notebooks/)
+[![Python CI](https://github.com/tahadeab-ai/ai-road-damage-detection/actions/workflows/lint_and_test.yaml/badge.svg?branch=main&event=push)](https://github.com/tahadeab-ai/ai-road-damage-detection/actions/workflows/lint_and_test.yaml)
+[![RDD2022 training notebooks](https://img.shields.io/badge/Dataset-RDD2022-10B981.svg?style=for-the-badge)](notebooks/)
 
 <br>
 
-### ⚡ Quick-Action Release Downloads (Cloud-to-Cloud Certified Builds)
+### ⚡ Published Android APKs
 
 | Build Variant | Version | Target Architecture | Direct 1-Click Download | SHA-256 Checksum |
 | :--- | :---: | :---: | :---: | :---: |
-| 🚀 **VeloPath AI Turbo (Latest)** | **`v2.4.0`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.4.0-turbo.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk.sha256) |
+| 🚀 **VeloPath AI Turbo** | **`v2.4.0`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.4.0-turbo.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk.sha256) |
 | 🛡️ **VeloPath AI Stable Baseline** | **`v2.3.1`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.3.1-stable.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk.sha256) |
 
 </div>
@@ -31,15 +32,15 @@
 
 ## 📋 Executive Overview
 
-**VeloPath AI** is an enterprise-grade, edge-first vehicular perception and municipal telemetry platform designed to transform regular consumer smartphones, fleet dashcams, and municipal vehicles into autonomous road surface quality inspection units.
+**VeloPath AI** is an edge-first prototype for road-damage detection and inspection telemetry.
 
-Trained on the international **RDD2022 (Road Damage Dataset)** standard and optimized through Post-Training Quantization (INT8 QAT), VeloPath AI eliminates heavy cloud video transmission by performing **100% on-device neural inference**. It pairs a high-performance **Rust SIMD Engine** with a **Cyber-Automotive Flutter 3.29 Cockpit**, delivering real-time bounding boxes, Inverse Perspective Mapping (IPM) physical distance estimation, dynamic lane-gating, spatio-temporal tracking, and municipal GeoJSON sync.
+The repository includes [RDD2022 training and evaluation notebooks](notebooks/), a Flutter Android app with local TFLite inference, and a Rust edge component. The Android engine selects a model from its packaged assets and reads the active tensor type and shape at runtime. Optional telemetry synchronization is separate from local inference. Road-distance and severity estimates are illustrative, not validated measurements.
 
 ### 🌟 Key Highlights in v2.4.0 Turbo:
-- **Zero-Allocation Single-Pass INT8 Preprocessing**: Replaces dual-pass floating-point bilinear interpolation with an integer BT.601 resizer converting raw `CameraImage (YUV420)` $\to$ `[1, 512, 512, 3]` INT8 tensor in **$< 4\text{ms}$**, cutting total frame latency from `~159ms` down to **`~57–66ms` (15+ FPS)** on real Samsung Galaxy Note 10 (`SM-N970U`) hardware with zero GC pauses.
-- **Interactive `🧪 TEST` Deterministic Sample Verification Mode**: Built-in cockpit button cycling between **Sample 1 (`Pothole D40` at 63.5% confidence)**, **Sample 2 (`Longitudinal Cracks D00`)**, and the live camera stream for immediate indoor demonstrations.
+- **Local camera preprocessing**: The Android camera path prepares frames for the local TFLite model. See the validation notes below for the limits of the available performance evidence.
+- **Interactive `🧪 TEST` Deterministic Sample Verification Mode**: Built-in cockpit button cycling between **Sample 1 (`Pothole D40`)**, **Sample 2 (`Longitudinal Cracks D00`)**, and the live camera stream for immediate indoor demonstrations.
 - **Spectral Road Surface Gate & Lens Occlusion Banners**: Live safety gating that pauses inference on non-road indoor objects and warns the driver when the windshield or camera lens is occluded.
-- **Dual-Tier Glassmorphic Obsidian HUD**: Zero-clipping layout featuring live speedometer, frame-time latency telemetry, language switcher (AR/EN), GPS lock indicator, and quick control dock.
+- **Dual-Tier Glassmorphic Obsidian HUD**: A two-tier layout with live speedometer, frame-time latency telemetry, language switcher (AR/EN), GPS lock indicator, and quick control dock.
 
 ---
 
@@ -48,11 +49,9 @@ Trained on the international **RDD2022 (Road Damage Dataset)** standard and opti
 **نظام VeloPath AI** هو منظومة ذكاء اصطناعي هندسية متكاملة مصممة لرصد وتقييم جودة البنية التحتية لشبكات الطرق آلياً وفي الوقت الفعلي، وتحويل كاميرات الهواتف الذكية وكاميرات المركبات البلدية إلى وحدات مسح ذكية عالية الدقة تعمل بالكامل على حافة المعالجة المحلية (Edge Computing) دون الحاجة للاتصال بالإنترنت أثناء القيادة.
 
 ### أبرز الميزات التقنية في الإصدار الحديث (v2.4.0 Turbo):
-1. **معالجة صور لحظية فائقة السرعة بدون إجهاد للذاكرة (Zero-Allocation Preprocessing)**:
-   - تم ابتكار مسار معالجة أحادي فائق السرعة يعتمد على العمليات الحسابية الصحيحة (Integer BT.601) لتحويل إطارات الكاميرا مباشرة من صيغة `YUV420` إلى مصفوفة الإدخال العصبية `[1, 512, 512, 3]` خلال **أقل من 4 أجزاء من الثانية**.
-   - خفض زمن المعالجة الإجمالي من `159 مللي ثانية` إلى **`57–66 مللي ثانية` (15 إلى 17 إطاراً في الثانية)** على أجهزة سامسونج نوت 10 مع القضاء التام على توقفات مجمع النفايات البرمجية (Zero GC Pauses).
+1. **معالجة إطارات الكاميرا محليًا**: يجهّز التطبيق الإطارات لنموذج TFLite. لم يُوثّق قياس أداء قابل لإعادة الإنتاج لهذا الإصدار على هاتف فعلي.
 2. **وضع الاختبار والتحقق الحركي المدمج (`🧪 TEST Mode`)**:
-   - زر تفاعلي في قمرة القيادة العلوية يتيح التبديل اللحظي بين عينة الحفرة الحقيقية (`Sample 1: Pothole D40` بنسبة ثقة `63.5%`)، وعينة الشروخ الطولية (`Sample 2: Cracks D00`)، وبث الكاميرا المباشر للتحقق المعملي في أي وقت.
+   - زر تفاعلي في قمرة القيادة العلوية يتيح التبديل اللحظي بين عينة الحفرة الحقيقية (`Sample 1: Pothole D40`)، وعينة الشروخ الطولية (`Sample 2: Cracks D00`)، وبث الكاميرا المباشر للتحقق المعملي في أي وقت.
 3. **بوابة سطح الطريق الذكية والتنبيه بحجب العدسة**:
    - كشف فوري لحجب العدسة (`⚠️ CAMERA LENS OCCLUDED`) وإيقاف الرصد عند توجيه الكاميرا داخل المباني أو على أرضيات غير ممهدة مع تنبيه كهرماني أنيق (`SURFACE GATE: NON-ROAD SCENE`).
 4. **قمرة قيادة أوتوموتيف مظلمة وثنائية اللغة**:
@@ -68,11 +67,11 @@ Trained on the international **RDD2022 (Road Damage Dataset)** standard and opti
 
 ### 1. Panel 1: Live Cyber-Automotive HUD (`DRIVE / BENCH`)
 - **HUD Telemetry Bar**: Shows real-time speed in km/h, active operational mode (`DRIVE` with automated road gating or `BENCH` for desktop inspection), GPS coordinate precision lock, and FPS throughput ticker.
-- **Zero-Clipping Cockpit**: Two-tier glassmorphic card architecture rendering pipeline diagnostics, frame latency, memory allocation indicators, and an audio alert mute toggle.
+- **Cockpit diagnostics**: Two-tier glassmorphic card architecture rendering pipeline diagnostics, frame latency, memory allocation indicators, and an audio alert mute toggle.
 
 ### 2. Panel 2: `🧪 S1: POTHOLE` Sample Verification Mode
 - **Deterministic Indoor Neural Test**: Injects an authentic RDD2022 pothole image directly into the active inference engine.
-- **Accurate AR Overlays**: Accurately scales bounding box brackets around the pothole with class code `D40`, confirmed `63.5%` neural confidence, physical distance calculation (`12.4m`), and a dynamic severity score (`8.5/10`).
+- **Overlay example**: The archived image illustrates a D40 bounding box and the distance and severity fields. It is not a validation of confidence, metric distance, or severity.
 
 ### 3. Panel 3: `🧪 S2: CRACKS` Sample Verification Mode
 - **Longitudinal Surface Fracture Detection**: Injects high-resolution road fracture sample detecting longitudinal cracks (`D00`) with class-aware non-maximum suppression (NMS) and severity metric estimation.
@@ -89,14 +88,14 @@ Trained on the international **RDD2022 (Road Damage Dataset)** standard and opti
 flowchart TD
     subgraph CloudFactory ["1. Cloud AI Factory (Google Colab & RDD2022)"]
         A["RDD2022 Multinational Dataset (Japan, India, Czech)"] --> B["Ultralytics YOLO11n Custom Anchor Tuning"]
-        B --> C["Post-Training Quantization (INT8 QAT)"]
-        C --> D["LiteRT / TFLite FlatBuffer Export<br>[1, 512, 512, 3] INT8 Input & [1, 9, 5376] INT8 Output"]
+        B --> C["TFLite export and quantization"]
+        C --> D["Packaged TFLite model assets"]
     end
 
     subgraph EdgeEngine ["2. On-Device High-Speed Edge Engine (Flutter + Rust Core)"]
-        E["Camera2 API 1280x720 YUV420 Stream"] --> F["Single-Pass Integer BT.601 Resizer & Quantizer<br>(&lt; 4ms, Zero Heap Allocation)"]
-        F --> G["LiteRT 4-Thread XNNPACK Neural Execution (~57ms)"]
-        G --> H["Vectorized Class-Aware NMS (&lt; 0.3ms)"]
+        E["Android camera frames"] --> F["Frame preprocessing"]
+        F --> G["Local TFLite inference"]
+        G --> H["Class-aware NMS"]
         H --> I["Inverse Perspective Mapping (IPM)<br>Ground Plane Metric Coordinates (Xm, Ym)"]
         I --> J["Spatio-Temporal ByteTrack + 2D Kalman Filter"]
         J --> K["1–10 Physical Severity Index Scoring"]
@@ -121,7 +120,7 @@ flowchart TD
 
 ## 📊 RDD2022 Damage Taxonomy & Severity Matrix
 
-VeloPath AI strictly adheres to the international **Road Damage Dataset 2022 (RDD2022)** taxonomy standards:
+The project uses RDD2022 road-damage labels and adds an app-specific speed-breaker category:
 
 | Class Code | Damage Description | Visual Indicator | Physical Characteristics | Severity Weight | Maintenance Priority |
 | :---: | :--- | :---: | :--- | :---: | :---: |
@@ -133,25 +132,11 @@ VeloPath AI strictly adheres to the international **Road Damage Dataset 2022 (RD
 
 ---
 
-## ⚡ Production Hardware Benchmarks
+## Performance evidence
 
-Measured on a physical **Samsung Galaxy Note 10 (`SM-N970U`, Qualcomm Snapdragon 855, Adreno 640 GPU, Android 12)** connected via ADB over 10,000+ continuous production frames:
+The tracked [experiment summary](docs/experiments_summary.json) describes a Tesla T4 model experiment. It is not a benchmark of Android camera-to-display latency. The former handset latency chart is an archived illustration without linked raw frame logs, an APK hash, or a repeatable measurement protocol; it does not establish a frame rate or memory-allocation guarantee for the published APK.
 
-<p align="center">
-  <img src="docs/assets/latency_benchmark.png" alt="VeloPath AI Latency Benchmarks on Note 10" width="100%">
-</p>
-
-### Detailed Subsystem Latency Breakdown:
-
-| Pipeline Stage | v1.2 Legacy (Dart Float) | v2.0 Early C++ SIMD | v2.3.1 Baseline | v2.4.0 Turbo (Latest) | Speedup Factor |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Preprocessing & Resizing** | `55.4 ms` | `32.0 ms` | `18.2 ms` | **`3.8 ms`** | **14.5x faster** |
-| **TFLite INT8 Neural Execution** | `88.2 ms` | `85.0 ms` | `58.6 ms` | **`51.2 ms`** | **1.7x faster** |
-| **NMS & IPM Geometry Projection** | `6.1 ms` | `8.2 ms` | `4.1 ms` | **`2.9 ms`** | **2.1x faster** |
-| **Tracking, Filtering & HUD Render** | `9.5 ms` | `9.8 ms` | `7.1 ms` | **`3.1 ms`** | **3.0x faster** |
-| **Total Per-Frame Latency** | **`159.2 ms`** | **`135.0 ms`** | **`88.0 ms`** | **`61.0 ms`** | **⚡ 2.6x Overall Speedup** |
-| **Throughput (FPS)** | **`6.3 FPS`** | **`7.4 FPS`** | **`11.4 FPS`** | **`16.4 FPS`** | **+160% Frame Rate** |
-| **Memory Allocation Per Frame** | `~1.2 MB / frame` | `~350 KB / frame` | `~120 KB / frame` | **`0 Bytes (Zero Heap Churn)`** | **Zero GC Pauses** |
+For a comparable handset run, record the APK and model hashes, tensor/backend and device, Android version, frame source and resolution, warm-up and window length, and device thermal state. Report preprocessing, inference, and camera-to-display latency separately (median and P95), plus delivered FPS and dropped frames. Disclose whether the sample was prerecorded or live.
 
 ---
 
@@ -162,7 +147,7 @@ ai-road-damage-detection/
 ├── .github/workflows/          # Cloud CI/CD & Automated Release Publisher workflows
 │   ├── lint_and_test.yaml      # Python unit test matrix
 │   ├── mobile_ci_cd.yaml       # Flutter mobile test suite & universal APK verification
-│   └── publish_releases.yml    # Datacenter 1 Gbps Cloud Release Builder & Publisher
+│   └── publish_releases.yml    # Manual/path-triggered release builder
 ├── configs/                    # Neural training & dataset manifest configurations
 ├── docs/                       # Architecture specifications, benchmarks & visual assets
 │   └── assets/                 # Hero banners, performance graphs & 4-panel app showcase
@@ -172,7 +157,7 @@ ai-road-damage-detection/
 │   ├── assets/models/          # YOLO11n INT8 TFLite model, manifests & labels
 │   ├── assets/samples/         # Verified deterministic sample images (Pothole & Cracks)
 │   └── lib/                    # Clean Architecture (Bloc, Domain, Data, Presentation)
-├── notebooks/                  # Google Colab Master Training & INT8 QAT Export Pipelines
+├── notebooks/                  # Google Colab training and model export notebooks
 ├── rust_core/                  # Native Rust SIMD Engine & Standalone Webcam CLI
 │   ├── velopath_engine/        # Shared C ABI FFI library (libvelopath_engine.so)
 │   └── velopath_webcam_cli/    # Industrial zero-GUI edge runner for USB/RTSP cams
@@ -191,7 +176,7 @@ ai-road-damage-detection/
 ## 🚀 Quick-Start Guides
 
 ### 1. Direct Android Installation (Ready in 30 Seconds)
-1. Download the verified **[VeloPath-AI-v2.4.0-turbo.apk](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk)** directly to your Android device (Android 10+).
+1. Download the published **[VeloPath-AI-v2.4.0-turbo.apk](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk)** directly to your Android device (Android 10+).
 2. Or install directly via ADB:
    ```bash
    adb install -r VeloPath-AI-v2.4.0-turbo.apk
