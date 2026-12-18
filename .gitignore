@@ -68,7 +68,7 @@ RDD2022/
 *.tflite
 !mobile_app/assets/models/*.tflite
 *.apk
-!releases/*.apk
+releases/*.apk
 *.aab
 *.torchscript
 runs/

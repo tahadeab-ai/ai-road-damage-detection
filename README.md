@@ -25,6 +25,9 @@
 | :--- | :---: | :---: | :---: | :---: |
 | 🚀 **VeloPath AI Turbo** | **`v2.4.0`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.4.0-turbo.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk.sha256) |
 | 🛡️ **VeloPath AI Stable Baseline** | **`v2.3.1`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.3.1-stable.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk.sha256) |
+| 📦 **RoadGuard AI v1.1.1 (Legacy)** | **`v1.1.1`** | `android-arm64` | [📥 **Download roadguard-ai-v1.1.1.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v1.1.1/roadguard-ai-v1.1.1.apk) | `a8cebfc9...` |
+
+🤗 **Pretrained TFLite Models:** [tahadhiab/velopath-road-damage-yolo11](https://huggingface.co/tahadhiab/velopath-road-damage-yolo11) (`road_damage_yolo11n_float16.tflite`, `yolo11n_int8.tflite`)
 
 </div>
 
