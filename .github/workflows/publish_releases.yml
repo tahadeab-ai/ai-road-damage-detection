@@ -34,13 +34,13 @@ jobs:
       # PART 1: Build & Attach VeloPath-AI-v2.3.1-stable.apk
       # ========================================================
       - name: Checkout build tools
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           path: tools
 
       - name: Checkout v2.3.1-stable-checkpoint
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: v2.3.1-stable-checkpoint
           path: repo-v231
@@ -66,7 +66,7 @@ jobs:
       # PART 2: Build & Create Release v2.4.0
       # ========================================================
       - name: Checkout main
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           path: repo-v240
