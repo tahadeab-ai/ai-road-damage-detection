@@ -7,6 +7,16 @@ servers:
   - url: https://api.velopath.ai/v2
     description: Production Fleet Ingestion Gateway
 
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
 paths:
   /telemetry/ingest:
     post:
