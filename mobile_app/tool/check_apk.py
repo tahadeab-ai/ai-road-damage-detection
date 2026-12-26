@@ -23,6 +23,10 @@ def check(apk):
         match = re.search(rf"android:{flag}\(.*?\)=\(type 0x12\)(0x[0-9a-f]+)", manifest)
         if (not match and flag != "debuggable") or (match and int(match[1], 16)):
             errors.append(f"Expected {flag} to be false")
+    for permission in ("RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE",
+                       "REQUEST_INSTALL_PACKAGES"):
+        if f"android.permission.{permission}" in manifest:
+            errors.append(f"Unexpected permission {permission}")
     with ZipFile(apk) as archive:
         for name in archive.namelist():
             if not re.fullmatch(r"classes\d*\.dex", name):
