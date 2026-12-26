@@ -8,9 +8,11 @@ dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 flutter test --dart-define=ENABLE_GITHUB_UPDATER=false test/github_update_service_test.dart
-flutter build apk --release --target-platform android-arm64
-python3 tool/check_apk.py build/app/outputs/flutter-apk/app-release.apk
+flutter build apk --release --target-platform android-arm64 --split-per-abi
+python3 tool/check_apk.py build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
+
+For GitHub and IzzyOnDroid keep the ARM64 split flag. Flutter 3.29 adds 2000 to the ARM64 version code. The published v2.4.0 APK uses 2007, so its upgrade must use 2008. The separate F-Droid recipe builds without splits to retain code 8 for its own signing and update channel.
 
 Provide the release keystore through `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Without these the local build uses a debug signing key. Never distribute that build as an upgrade. The size budget is 30,000,000 bytes for ARM64. Native libraries are compressed for download and extracted at install time.
 
