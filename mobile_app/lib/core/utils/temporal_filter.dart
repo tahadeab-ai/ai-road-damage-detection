@@ -6,9 +6,9 @@ import 'nms_utils.dart';
 /// Explicit 4-stage tracking state machine for road damage detection lifecycle.
 enum TrackingLifecycle {
   candidate, // Streak < 2: initial provisional detection
-  tracking,  // Streak == 2: actively associated across consecutive frames
+  tracking, // Streak == 2: actively associated across consecutive frames
   confirmed, // Streak >= 3: verified physical road defect (logged once)
-  lost,      // Temporarily missed in current frame, sustained within grace period
+  lost, // Temporarily missed in current frame, sustained within grace period
 }
 
 /// A temporally smoothed, locked, and tracked detection candidate across camera frames.
@@ -43,7 +43,8 @@ class TrackedDetection {
   String get formattedTrackId => '#${trackingId.toString().padLeft(3, '0')}';
 
   /// Confirmed if tracked across at least 3 consecutive frames.
-  bool get isConfirmed => lifecycle == TrackingLifecycle.confirmed || streak >= 3;
+  bool get isConfirmed =>
+      lifecycle == TrackingLifecycle.confirmed || streak >= 3;
 
   /// High-confidence persistent target lock-on.
   bool get isLocked => isConfirmed;
@@ -111,11 +112,14 @@ class TemporalFilter {
         // Must match defect class
         if (tracked.classId != raw.classId) continue;
 
-        final iou = NmsUtils.calculateIoU(raw.normalizedRect, tracked.smoothedRect);
-        final centroidDist = (raw.normalizedRect.center - tracked.smoothedRect.center).distance;
+        final iou =
+            NmsUtils.calculateIoU(raw.normalizedRect, tracked.smoothedRect);
+        final centroidDist =
+            (raw.normalizedRect.center - tracked.smoothedRect.center).distance;
 
         // Dual association: strong bounding box IoU or tight spatial centroid proximity
-        final isMatch = (iou > iouThreshold) || (iou > 0.12 && centroidDist < 0.22);
+        final isMatch =
+            (iou > iouThreshold) || (iou > 0.12 && centroidDist < 0.22);
 
         if (isMatch) {
           final score = iou + (1.0 - centroidDist.clamp(0.0, 1.0));
@@ -145,16 +149,22 @@ class TemporalFilter {
         }
 
         // Estimate downward trajectory velocity
-        final currentDy = raw.normalizedRect.center.dy - track.smoothedRect.center.dy;
+        final currentDy =
+            raw.normalizedRect.center.dy - track.smoothedRect.center.dy;
         track.velocityDy = track.velocityDy * 0.7 + currentDy * 0.3;
 
         // Exponential Moving Average (EMA) smoothing on coordinates
-        final newLeft = track.smoothedRect.left * (1.0 - emaAlpha) + raw.normalizedRect.left * emaAlpha;
-        final newTop = track.smoothedRect.top * (1.0 - emaAlpha) + raw.normalizedRect.top * emaAlpha;
-        final newRight = track.smoothedRect.right * (1.0 - emaAlpha) + raw.normalizedRect.right * emaAlpha;
-        final newBottom = track.smoothedRect.bottom * (1.0 - emaAlpha) + raw.normalizedRect.bottom * emaAlpha;
+        final newLeft = track.smoothedRect.left * (1.0 - emaAlpha) +
+            raw.normalizedRect.left * emaAlpha;
+        final newTop = track.smoothedRect.top * (1.0 - emaAlpha) +
+            raw.normalizedRect.top * emaAlpha;
+        final newRight = track.smoothedRect.right * (1.0 - emaAlpha) +
+            raw.normalizedRect.right * emaAlpha;
+        final newBottom = track.smoothedRect.bottom * (1.0 - emaAlpha) +
+            raw.normalizedRect.bottom * emaAlpha;
 
-        track.smoothedRect = Rect.fromLTRB(newLeft, newTop, newRight, newBottom);
+        track.smoothedRect =
+            Rect.fromLTRB(newLeft, newTop, newRight, newBottom);
       } else {
         // Spawn a new candidate track
         _trackedPool.add(

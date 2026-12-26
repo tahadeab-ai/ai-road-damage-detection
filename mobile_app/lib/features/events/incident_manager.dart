@@ -56,4 +56,3 @@ class IncidentManager extends ChangeNotifier {
     super.dispose();
   }
 }
-

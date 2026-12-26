@@ -8,7 +8,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('AppLanguageNotifier & Localization Tests', () {
-    test('Language switches cleanly between Arabic (RTL) and English (LTR)', () {
+    test('Language switches cleanly between Arabic (RTL) and English (LTR)',
+        () {
       final notifier = AppLanguageNotifier.instance;
 
       // Ensure starts with Arabic

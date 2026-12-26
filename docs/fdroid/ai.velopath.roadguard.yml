@@ -1,0 +1,38 @@
+Categories:
+  - Navigation
+License: Apache-2.0
+SourceCode: https://github.com/tahadeab-ai/ai-road-damage-detection
+IssueTracker: https://github.com/tahadeab-ai/ai-road-damage-detection/issues
+
+AutoName: VeloPath AI
+
+RepoType: git
+Repo: https://github.com/tahadeab-ai/ai-road-damage-detection.git
+
+Builds:
+  - versionName: 2.5.0
+    versionCode: 8
+    commit: v2.5.0
+    subdir: mobile_app
+    output: build/app/outputs/flutter-apk/app-release.apk
+    srclibs:
+      - flutter@3.29.0
+    # The optional native accelerator has a Dart fallback.
+    rm:
+      - mobile_app/android/app/src/main/jniLibs
+    prebuild:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter config --no-analytics
+      - $$flutter$$/bin/flutter pub get
+    scanignore:
+      - mobile_app/.pub-cache
+    build:
+      - export PUB_CACHE=$(pwd)/.pub-cache
+      - $$flutter$$/bin/flutter build apk --release --target-platform android-arm64 --dart-define=ENABLE_GITHUB_UPDATER=false
+      - test $(stat -c%s build/app/outputs/flutter-apk/app-release.apk) -lt 30000000
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: mobile_app/pubspec.yaml|version:\s[\d.]+\+(\d+)|.|version:\s([\d.]+)\+
+CurrentVersion: 2.5.0
+CurrentVersionCode: 8

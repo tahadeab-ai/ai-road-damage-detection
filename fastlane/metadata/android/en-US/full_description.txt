@@ -1,0 +1,5 @@
+VeloPath AI uses your camera to identify cracks and potholes. A built-in model processes frames on your device, even offline. Review saved hazards, filter by damage type and share reports when you choose.
+
+Camera and location access are required for live detection and geotagging. Your system may use network services to look up street names. Settings offers an optional backup model download from Hugging Face, checked with SHA-256.
+
+Set up the phone while parked. Detections can be wrong or incomplete. Always watch the road.

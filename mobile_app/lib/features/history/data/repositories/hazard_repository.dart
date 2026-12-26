@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../../detection/domain/models/road_hazard.dart';
 
@@ -36,12 +36,14 @@ class HazardRepository {
     // Suppress same defect class if within 15 meters AND within 8.0 seconds
     final recentSameClass = _box!.values.where((h) {
       if (h.classId != hazard.classId) return false;
-      final elapsedSec = hazard.timestamp.difference(h.timestamp).inMilliseconds.abs() / 1000.0;
+      final elapsedSec =
+          hazard.timestamp.difference(h.timestamp).inMilliseconds.abs() /
+              1000.0;
       if (elapsedSec >= 8.0) return false;
 
       // Check distance if GPS coords are available
       if (hazard.latitude != 0.0 && h.latitude != 0.0) {
-        final dist = Geolocator.distanceBetween(
+        final dist = GeolocatorPlatform.instance.distanceBetween(
           h.latitude,
           h.longitude,
           hazard.latitude,

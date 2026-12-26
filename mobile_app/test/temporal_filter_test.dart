@@ -105,7 +105,9 @@ void main() {
       expect(track.smoothedRect.left, closeTo(0.25, 0.001));
     });
 
-    test('Persistence buffer preserves tracks with decaying opacity on dropped frame', () {
+    test(
+        'Persistence buffer preserves tracks with decaying opacity on dropped frame',
+        () {
       final now = DateTime.now();
 
       // Frame 1
@@ -119,13 +121,15 @@ void main() {
       ], timestamp: now);
 
       // Frame 2: Dropped frame (empty detections) at +150ms
-      final tracks = filter.processFrame([], timestamp: now.add(const Duration(milliseconds: 150)));
+      final tracks = filter.processFrame([],
+          timestamp: now.add(const Duration(milliseconds: 150)));
       expect(tracks.length, equals(1));
       expect(tracks.first.opacity, lessThan(1.0));
       expect(tracks.first.opacity, greaterThan(0.0));
 
       // Frame 3: Expired after persistenceMs (e.g. +400ms)
-      final expiredTracks = filter.processFrame([], timestamp: now.add(const Duration(milliseconds: 400)));
+      final expiredTracks = filter.processFrame([],
+          timestamp: now.add(const Duration(milliseconds: 400)));
       expect(expiredTracks, isEmpty);
     });
   });

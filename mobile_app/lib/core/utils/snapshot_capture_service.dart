@@ -24,7 +24,8 @@ class SnapshotCaptureService {
         await hazardsDir.create(recursive: true);
       }
 
-      final fileName = 'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
+      final fileName =
+          'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
       final filePath = '${hazardsDir.path}/$fileName';
 
       // Clone int8 buffer data for isolate safety
@@ -103,7 +104,8 @@ class SnapshotCaptureService {
       final int y2 = (bottom * h).clamp(0, h - 1).toInt();
 
       if (x2 > x1 && y2 > y1) {
-        img.drawRect(image, x1: x1, y1: y1, x2: x2, y2: y2, color: boxColor, thickness: 3);
+        img.drawRect(image,
+            x1: x1, y1: y1, x2: x2, y2: y2, color: boxColor, thickness: 3);
       }
 
       final jpegBytes = img.encodeJpg(image, quality: 85);
@@ -127,7 +129,8 @@ class SnapshotCaptureService {
         await hazardsDir.create(recursive: true);
       }
 
-      final fileName = 'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
+      final fileName =
+          'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
       final filePath = '${hazardsDir.path}/$fileName';
 
       // Clone float buffer data for isolate safety
@@ -155,7 +158,8 @@ class SnapshotCaptureService {
       debugPrint('[SnapshotCaptureService] Capture notice: $e');
       try {
         final appDir = await getApplicationDocumentsDirectory();
-        final fallbackPath = '${appDir.path}/hazards/fallback_${DateTime.now().millisecondsSinceEpoch}.jpg';
+        final fallbackPath =
+            '${appDir.path}/hazards/fallback_${DateTime.now().millisecondsSinceEpoch}.jpg';
         return _generateFallbackJpeg(fallbackPath, detection);
       } catch (_) {
         return '';
@@ -164,7 +168,8 @@ class SnapshotCaptureService {
   }
 
   /// Direct fallback snapshot generator ensuring 100% reliable image creation.
-  static String _generateFallbackJpeg(String outputPath, DetectionResult detection) {
+  static String _generateFallbackJpeg(
+      String outputPath, DetectionResult detection) {
     final image = img.Image(width: 320, height: 320);
     img.fill(image, color: img.ColorRgba8(26, 32, 44, 255)); // Charcoal
 
@@ -185,7 +190,8 @@ class SnapshotCaptureService {
         break;
     }
 
-    img.drawRect(image, x1: 40, y1: 80, x2: 280, y2: 260, color: boxColor, thickness: 4);
+    img.drawRect(image,
+        x1: 40, y1: 80, x2: 280, y2: 260, color: boxColor, thickness: 4);
     final jpegBytes = img.encodeJpg(image, quality: 80);
     File(outputPath).writeAsBytesSync(jpegBytes);
     return outputPath;
@@ -238,10 +244,15 @@ class SnapshotCaptureService {
           boxColor = img.ColorRgba8(255, 255, 255, 255);
       }
 
-      final int x1 = (left * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
-      final int y1 = (top * imageHeight).clamp(0.0, (imageHeight - 1).toDouble()).toInt();
-      final int x2 = (right * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
-      final int y2 = (bottom * imageHeight).clamp(0.0, (imageHeight - 1).toDouble()).toInt();
+      final int x1 =
+          (left * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
+      final int y1 =
+          (top * imageHeight).clamp(0.0, (imageHeight - 1).toDouble()).toInt();
+      final int x2 =
+          (right * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
+      final int y2 = (bottom * imageHeight)
+          .clamp(0.0, (imageHeight - 1).toDouble())
+          .toInt();
 
       // Render prominent bounding box on raster image
       img.drawRect(

@@ -6,7 +6,7 @@ class DetectionResult extends Equatable {
   final int classId;
   final String className;
   final double confidence;
-  
+
   /// Normalized coordinates [0.0 - 1.0]: [xMin, yMin, xMax, yMax]
   final Rect normalizedRect;
 
@@ -45,7 +45,9 @@ class DetectionResult extends Equatable {
   }
 
   factory DetectionResult.fromJson(Map<String, dynamic> json) {
-    final bbox = (json['bbox_normalized'] as List).map((e) => (e as num).toDouble()).toList();
+    final bbox = (json['bbox_normalized'] as List)
+        .map((e) => (e as num).toDouble())
+        .toList();
     return DetectionResult(
       classId: json['class_id'] as int,
       className: json['class'] as String,

@@ -1,9 +1,8 @@
+import '../../../../settings_screen.dart';
 import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/constants/colors.dart';
 import '../../../../core/lifecycle/permission_state_machine.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../bloc/detection_bloc.dart';
@@ -39,17 +38,7 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       duration: const Duration(seconds: 1),
     )..repeat();
 
-    _permissionMachine.addListener(_onPermissionStateChanged);
     _verifyPermissionsAndSetupCamera();
-  }
-
-  void _onPermissionStateChanged() {
-    if (mounted) {
-      setState(() {});
-      if (_permissionMachine.isReady && _cameraController == null && !_isInitializingCamera) {
-        _initializeCamera();
-      }
-    }
   }
 
   @override
@@ -57,38 +46,28 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
     if (state == AppLifecycleState.resumed) {
       // Re-verify sequential permissions before instantiating hardware controller
       _verifyPermissionsAndSetupCamera();
-    } else if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
       _stopAndDisposeCamera();
     }
   }
 
-  /// Verifies sequential permissions through PermissionStateMachine.
-  Future<void> _verifyPermissionsAndSetupCamera() async {
+  bool _checkingPermissions = false;
+  Future<void> _verifyPermissionsAndSetupCamera({bool request = false}) async {
+    if (_checkingPermissions) return;
+    _checkingPermissions = true;
     try {
-      final granted = await _permissionMachine.requestSequentialPermissions();
+      await _permissionMachine.check(request: request);
       if (!mounted) return;
-
-      if (granted && _cameraController == null && !_isInitializingCamera) {
+      setState(() {});
+      if (_permissionMachine.isReady && _cameraController == null) {
         await _initializeCamera();
       }
-    } catch (e) {
-      debugPrint('[DrivingDetectorScreen] Permission verification notice: $e');
+    } finally {
+      _checkingPermissions = false;
     }
   }
 
-  /// Explicitly requests sequential permissions upon user interaction.
-  Future<void> _requestPermissions() async {
-    final granted = await _permissionMachine.requestSequentialPermissions();
-    if (!mounted) return;
-
-    if (granted && _cameraController == null && !_isInitializingCamera) {
-      await _initializeCamera();
-    } else if (_permissionMachine.currentStep == PermissionStep.permanentlyDenied) {
-      _permissionMachine.openAppSettingsMenu();
-    }
-  }
-
-  /// Disposes existing camera controller safely.
   Future<void> _stopAndDisposeCamera() async {
     try {
       if (_cameraController != null) {
@@ -112,6 +91,7 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
   Future<void> _initializeCamera() async {
     if (_isInitializingCamera) return;
     _isInitializingCamera = true;
+    context.read<DetectionBloc>().gpsService.initialize();
     await _stopAndDisposeCamera();
 
     try {
@@ -144,7 +124,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
             backCamera,
             preset,
             enableAudio: false,
-            imageFormatGroup: Platform.isAndroid ? ImageFormatGroup.yuv420 : ImageFormatGroup.bgra8888,
+            imageFormatGroup: Platform.isAndroid
+                ? ImageFormatGroup.yuv420
+                : ImageFormatGroup.bgra8888,
           );
 
           await tempController.initialize();
@@ -158,7 +140,7 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
           await tempController.startImageStream((CameraImage image) {
             if (!mounted) return;
             final bloc = context.read<DetectionBloc>();
-            if (bloc.isProcessingFrame) return;
+            if (!bloc.state.isInitialized || bloc.isProcessingFrame) return;
 
             if (_debugLogFrameCount < 5) {
               _debugLogFrameCount++;
@@ -171,10 +153,12 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
           });
 
           selectedController = tempController;
-          debugPrint('[DrivingDetectorScreen] Camera stream active with preset: $preset');
+          debugPrint(
+              '[DrivingDetectorScreen] Camera stream active with preset: $preset');
           break;
         } catch (e) {
-          debugPrint('[DrivingDetectorScreen] Preset $preset failed to stream: $e');
+          debugPrint(
+              '[DrivingDetectorScreen] Preset $preset failed to stream: $e');
           if (tempController != null) {
             try {
               await tempController.dispose();
@@ -184,7 +168,8 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       }
 
       if (selectedController == null) {
-        throw Exception('No supported camera resolution preset could be initialized.');
+        throw Exception(
+            'No supported camera resolution preset could be initialized.');
       }
 
       _cameraController = selectedController;
@@ -196,7 +181,7 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       debugPrint('[DrivingDetectorScreen] Camera initialization notice: $e');
       if (mounted) setState(() => _isCameraReady = false);
     } finally {
-      _isInitializingCamera = false;
+      if (mounted) setState(() => _isInitializingCamera = false);
     }
   }
 
@@ -211,7 +196,8 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       return 9.0 / 16.0;
     }
     final rawAspect = _cameraController!.value.aspectRatio;
-    final isPortrait = MediaQuery.of(context).orientation == Orientation.portrait;
+    final isPortrait =
+        MediaQuery.of(context).orientation == Orientation.portrait;
     if (isPortrait) {
       return rawAspect > 1.0 ? (1.0 / rawAspect) : rawAspect;
     } else {
@@ -222,8 +208,6 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _permissionMachine.removeListener(_onPermissionStateChanged);
-    _permissionMachine.dispose();
     _stopAndDisposeCamera();
     _animController.dispose();
     super.dispose();
@@ -237,36 +221,93 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
         return Directionality(
           textDirection: AppStrings.direction,
           child: Scaffold(
-            backgroundColor: Colors.black,
             body: BlocConsumer<DetectionBloc, DetectionState>(
               listenWhen: (prev, curr) => prev.isTorchOn != curr.isTorchOn,
               listener: (context, state) async {
-                if (_cameraController != null && _cameraController!.value.isInitialized) {
+                if (_cameraController != null &&
+                    _cameraController!.value.isInitialized) {
                   try {
                     await _cameraController!.setFlashMode(
                       state.isTorchOn ? FlashMode.torch : FlashMode.off,
                     );
                   } catch (e) {
-                    debugPrint('[DrivingDetectorScreen] Flash mode toggle notice: $e');
+                    debugPrint(
+                        '[DrivingDetectorScreen] Flash mode toggle notice: $e');
                   }
                 }
               },
               builder: (context, state) {
                 final previewAspect = _getPreviewAspectRatio(context);
 
-                // Permission Guard Overlay: displayed if sequential permissions are not yet ready
                 if (!_permissionMachine.isReady) {
-                  return _buildPermissionGuardOverlay();
+                  final denied = _permissionMachine.currentStep ==
+                      PermissionStep.permanentlyDenied;
+                  final waiting = !denied &&
+                      _permissionMachine.currentStep != PermissionStep.denied;
+                  return _status(
+                      Icons.camera_alt_outlined,
+                      AppStrings.permissionTitle,
+                      denied
+                          ? localized(
+                              'Enable camera and location in system settings.',
+                              'فعّل الكاميرا والموقع في إعدادات النظام.')
+                          : AppStrings.permissionSubtitle,
+                      denied
+                          ? AppStrings.openSettings
+                          : AppStrings.grantPermissions,
+                      waiting
+                          ? null
+                          : denied
+                              ? _permissionMachine.openAppSettingsMenu
+                              : () => _verifyPermissionsAndSetupCamera(
+                                  request: true));
+                }
+                if (!state.isInitialized) {
+                  final failed = state.lastPipelineError != null;
+                  return _status(
+                      Icons.memory,
+                      failed
+                          ? localized('Model unavailable', 'النموذج غير متاح')
+                          : localized(
+                              'Loading road model…', 'جارٍ تحميل النموذج…'),
+                      failed
+                          ? localized(
+                              'Retry or download the backup in Settings.',
+                              'حاول مجددًا أو نزّل النموذج الاحتياطي من الإعدادات.')
+                          : '',
+                      localized('Retry', 'إعادة المحاولة'),
+                      failed
+                          ? () => context
+                              .read<DetectionBloc>()
+                              .add(const InitializeDetectionSystem())
+                          : null);
+                }
+                if (!_isCameraReady && state.sampleTestMode == 0) {
+                  return _status(
+                      Icons.videocam_outlined,
+                      _isInitializingCamera
+                          ? localized(
+                              'Starting camera…', 'جارٍ تشغيل الكاميرا…')
+                          : localized(
+                              'Camera unavailable', 'الكاميرا غير متاحة'),
+                      _isInitializingCamera
+                          ? ''
+                          : localized('Close other camera apps and try again.',
+                              'أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مجددًا.'),
+                      localized('Retry', 'إعادة المحاولة'),
+                      _isInitializingCamera ? null : _initializeCamera);
                 }
 
                 return Stack(
                   fit: StackFit.expand,
                   children: [
                     // 1. Viewport: Sample Image Viewport OR Live Camera Viewport
-                    if (state.sampleTestMode > 0 && state.sampleImagePath != null)
+                    if (state.sampleTestMode > 0 &&
+                        state.sampleImagePath != null)
                       Center(
                         child: AspectRatio(
-                          aspectRatio: _getSampleAspectRatio(state.sampleTestMode),
+                          aspectRatio:
+                              _getSampleAspectRatio(state.sampleTestMode),
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
@@ -282,7 +323,8 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                                       trackedDetections: [],
                                       fallbackDetections: state.detections,
                                       animationValue: _animController.value,
-                                      cameraAspectRatio: null, // 100% pixel-perfect scaling over sample image
+                                      cameraAspectRatio:
+                                          null, // 100% pixel-perfect scaling over sample image
                                       roadRoiTop: 0.0,
                                       isRoadDetected: true,
                                     ),
@@ -299,7 +341,8 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                         ClipRect(
                           child: LayoutBuilder(
                             builder: (context, constraints) {
-                              final screenAspect = constraints.maxWidth / constraints.maxHeight;
+                              final screenAspect =
+                                  constraints.maxWidth / constraints.maxHeight;
                               double scale = 1.0;
                               if (screenAspect > previewAspect) {
                                 scale = screenAspect / previewAspect;
@@ -318,9 +361,7 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                               );
                             },
                           ),
-                        )
-                      else
-                        _buildSimulationCameraViewport(),
+                        ),
 
                       // Temporally Smoothed Bounding Box Overlay with Subpixel Geometry Alignment
                       AnimatedBuilder(
@@ -328,12 +369,17 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                         builder: (context, _) {
                           return CustomPaint(
                             painter: BBoxOverlayPainter(
-                              trackedDetections: state.isStreaming ? state.trackedDetections : [],
-                              fallbackDetections: state.isStreaming ? state.detections : [],
+                              trackedDetections: state.isStreaming
+                                  ? state.trackedDetections
+                                  : [],
+                              fallbackDetections:
+                                  state.isStreaming ? state.detections : [],
                               animationValue: _animController.value,
                               cameraAspectRatio: previewAspect,
                               roadRoiTop: state.isBenchTestMode ? 0.0 : 0.25,
-                              isRoadDetected: state.isRoadDetected || state.isBenchTestMode || !state.isRoadGateEnabled,
+                              isRoadDetected: state.isRoadDetected ||
+                                  state.isBenchTestMode ||
+                                  !state.isRoadGateEnabled,
                             ),
                           );
                         },
@@ -355,13 +401,17 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                         context.read<DetectionBloc>().add(ToggleTorchMode());
                       },
                       onToggleBenchMode: () {
-                        context.read<DetectionBloc>().add(ToggleBenchTestMode());
+                        context
+                            .read<DetectionBloc>()
+                            .add(ToggleBenchTestMode());
                       },
                       onToggleRoadGate: () {
                         context.read<DetectionBloc>().add(ToggleRoadGateMode());
                       },
                       onCycleSampleTest: () {
-                        context.read<DetectionBloc>().add(CycleSampleTestMode());
+                        context
+                            .read<DetectionBloc>()
+                            .add(CycleSampleTestMode());
                       },
                       onOpenHistory: () {
                         Navigator.of(context).push(
@@ -378,6 +428,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                         );
                       },
                     ),
+                    Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: SafeArea(child: _settingsButton())),
                   ],
                 );
               },
@@ -388,144 +441,43 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
     );
   }
 
-  /// High-aesthetic automotive permission guard screen.
-  Widget _buildPermissionGuardOverlay() {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment.center,
-          radius: 1.3,
-          colors: [Color(0xFF1E293B), Color(0xFF0A0F1D)],
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 28.0),
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: AppColors.cyanAccent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.cyanAccent, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.cyanAccent.withValues(alpha: 0.35),
-                      blurRadius: 24,
-                    ),
-                  ],
-                ),
-                child: const Icon(Icons.security_rounded, size: 40, color: AppColors.cyanAccent),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                AppStrings.permissionTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                AppStrings.permissionSubtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 32),
-              GestureDetector(
-                onTap: _requestPermissions,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.cyanAccent, Color(0xFF0091EA)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.cyanAccent.withValues(alpha: 0.45),
-                        blurRadius: 18,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      AppStrings.grantPermissions,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ).animate().shimmer(duration: 2000.ms),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: () => _permissionMachine.openAppSettingsMenu(),
-                child: Text(
-                  AppStrings.openSettings,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _settingsButton() => IconButton.filledTonal(
+      tooltip: localized('Settings & About', 'الإعدادات وحول التطبيق'),
+      icon: const Icon(Icons.settings_outlined),
+      onPressed: () {
+        final engine = context.read<DetectionBloc>().tfliteEngine;
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => SettingsScreen(
+                    modelReady: engine.isInitialized,
+                    fallback: engine.usingBackup)));
+      });
 
-  Widget _buildSimulationCameraViewport() {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment.center,
-          radius: 1.2,
-          colors: [Color(0xFF1E293B), Color(0xFF090D16)],
-        ),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.videocam_outlined, size: 64, color: AppColors.cyanAccent.withValues(alpha: 0.4)),
-            const SizedBox(height: 16),
-            const Text(
-              'LIVE ROADWAY SIMULATOR ACTIVE',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Hardware vision pipeline connected to virtual camera stream',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _status(IconData icon, String title, String detail, String action,
+      VoidCallback? retry) {
+    final theme = Theme.of(context);
+    return SafeArea(
+        child: Center(
+            child: SingleChildScrollView(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 56, color: theme.colorScheme.primary),
+                  const SizedBox(height: 20),
+                  Text(title,
+                      style: theme.textTheme.headlineSmall,
+                      textAlign: TextAlign.center),
+                  if (detail.isNotEmpty)
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(detail, textAlign: TextAlign.center)),
+                  if (retry == null)
+                    const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator())
+                  else
+                    FilledButton(onPressed: retry, child: Text(action)),
+                  _settingsButton(),
+                ]))));
   }
 }

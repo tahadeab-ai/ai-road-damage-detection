@@ -7,13 +7,18 @@ import 'package:road_guard_mobile/shared/models/hazard_event.dart';
 
 void main() {
   group('Mobile HazardTracker Tests', () {
-    test('Tracks hazard across frames and logs incident once upon confirmation', () {
+    test('Tracks hazard across frames and logs incident once upon confirmation',
+        () {
       final tracker = HazardTracker();
 
       // Frame 1
       final res1 = tracker.processFrame(
         detections: [
-          {'class_id': 3, 'confidence': 0.85, 'bbox': [0.2, 0.4, 0.3, 0.5]},
+          {
+            'class_id': 3,
+            'confidence': 0.85,
+            'bbox': [0.2, 0.4, 0.3, 0.5]
+          },
         ],
         timestampSeconds: 0.0,
       );
@@ -23,7 +28,11 @@ void main() {
       // Frame 2
       final res2 = tracker.processFrame(
         detections: [
-          {'class_id': 3, 'confidence': 0.88, 'bbox': [0.22, 0.44, 0.32, 0.54]},
+          {
+            'class_id': 3,
+            'confidence': 0.88,
+            'bbox': [0.22, 0.44, 0.32, 0.54]
+          },
         ],
         timestampSeconds: 0.1,
       );
@@ -32,7 +41,11 @@ void main() {
       // Frame 3 - Confirmation
       final res3 = tracker.processFrame(
         detections: [
-          {'class_id': 3, 'confidence': 0.90, 'bbox': [0.24, 0.48, 0.34, 0.58]},
+          {
+            'class_id': 3,
+            'confidence': 0.90,
+            'bbox': [0.24, 0.48, 0.34, 0.58]
+          },
         ],
         timestampSeconds: 0.2,
       );
@@ -44,7 +57,11 @@ void main() {
       // Frame 4 - Persistent track should NOT log duplicate incident
       final res4 = tracker.processFrame(
         detections: [
-          {'class_id': 3, 'confidence': 0.92, 'bbox': [0.26, 0.52, 0.36, 0.62]},
+          {
+            'class_id': 3,
+            'confidence': 0.92,
+            'bbox': [0.26, 0.52, 0.36, 0.62]
+          },
         ],
         timestampSeconds: 0.3,
       );
@@ -52,24 +69,50 @@ void main() {
       expect(res4['logged_incidents']!.isEmpty, true); // No duplicate log
     });
 
-    test('Surface filter suppresses detections above horizon and preserves high confidence', () {
+    test(
+        'Surface filter suppresses detections above horizon and preserves high confidence',
+        () {
       final filter = RoadSurfaceContextFilter();
 
       // Sky detection (above 30% horizon)
-      final skyDet = {'class_id': 3, 'confidence': 0.50, 'bbox': [0.2, 0.05, 0.4, 0.15]};
-      expect(filter.filterDetection(detection: skyDet, frameWidth: 1280, frameHeight: 720), false);
+      final skyDet = {
+        'class_id': 3,
+        'confidence': 0.50,
+        'bbox': [0.2, 0.05, 0.4, 0.15]
+      };
+      expect(
+          filter.filterDetection(
+              detection: skyDet, frameWidth: 1280, frameHeight: 720),
+          false);
 
       // Road plane detection
-      final roadDet = {'class_id': 3, 'confidence': 0.50, 'bbox': [0.2, 0.45, 0.4, 0.60]};
-      expect(filter.filterDetection(detection: roadDet, frameWidth: 1280, frameHeight: 720), true);
+      final roadDet = {
+        'class_id': 3,
+        'confidence': 0.50,
+        'bbox': [0.2, 0.45, 0.4, 0.60]
+      };
+      expect(
+          filter.filterDetection(
+              detection: roadDet, frameWidth: 1280, frameHeight: 720),
+          true);
 
       // High confidence bypass rule
-      final highConfSky = {'class_id': 3, 'confidence': 0.85, 'bbox': [0.2, 0.05, 0.4, 0.15]};
-      expect(filter.filterDetection(detection: highConfSky, frameWidth: 1280, frameHeight: 720), true);
+      final highConfSky = {
+        'class_id': 3,
+        'confidence': 0.85,
+        'bbox': [0.2, 0.05, 0.4, 0.15]
+      };
+      expect(
+          filter.filterDetection(
+              detection: highConfSky, frameWidth: 1280, frameHeight: 720),
+          true);
 
       // Debug toggle (enabled: false)
       final disabledFilter = RoadSurfaceContextFilter(enabled: false);
-      expect(disabledFilter.filterDetection(detection: skyDet, frameWidth: 1280, frameHeight: 720), true);
+      expect(
+          disabledFilter.filterDetection(
+              detection: skyDet, frameWidth: 1280, frameHeight: 720),
+          true);
     });
 
     test('InferenceEngine decodes raw 4-class tensor and filters properly', () {
@@ -111,7 +154,9 @@ void main() {
       expect(decoded[1]['class_id'], 1); // Second highest (0.88)
     });
 
-    test('IncidentManager records incidents without duplicates and tracks counts', () {
+    test(
+        'IncidentManager records incidents without duplicates and tracks counts',
+        () {
       final manager = IncidentManager();
 
       final inc1 = HazardEvent(

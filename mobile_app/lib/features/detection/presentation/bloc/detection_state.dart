@@ -18,7 +18,8 @@ class DetectionState extends Equatable {
   final bool isMuted;
   final bool isTorchOn;
   final bool isRoadDetected;
-  final int sceneStateIndex; // 0: checking, 1: road, 2: nonRoad, 3: detecting, 4: hazardDetected, 5: trackingHazard
+  final int
+      sceneStateIndex; // 0: checking, 1: road, 2: nonRoad, 3: detecting, 4: hazardDetected, 5: trackingHazard
   final double maxSeverityScore;
   final String sceneStatusText;
   final bool isNativeRustEngine;
@@ -31,7 +32,8 @@ class DetectionState extends Equatable {
   final int d40Count;
   final int pendingSyncCount;
   final int frameCount;
-  final int sampleTestMode; // 0: Live camera, 1: Sample 1 (Pothole D40), 2: Sample 2 (Cracks D00/D20)
+  final int
+      sampleTestMode; // 0: Live camera, 1: Sample 1 (Pothole D40), 2: Sample 2 (Cracks D00/D20)
   final String? sampleImagePath;
   final String? lastPipelineError;
   final Failure? failure;
@@ -147,7 +149,9 @@ class DetectionState extends Equatable {
       inferenceLatencyMs: inferenceLatencyMs ?? this.inferenceLatencyMs,
       fps: fps ?? this.fps,
       gpsData: gpsData ?? this.gpsData,
-      criticalHazardAlert: criticalHazardAlert != null ? criticalHazardAlert() : this.criticalHazardAlert,
+      criticalHazardAlert: criticalHazardAlert != null
+          ? criticalHazardAlert()
+          : this.criticalHazardAlert,
       confidenceThreshold: confidenceThreshold ?? this.confidenceThreshold,
       totalLoggedCount: totalLoggedCount ?? this.totalLoggedCount,
       isMuted: isMuted ?? this.isMuted,
@@ -167,8 +171,11 @@ class DetectionState extends Equatable {
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
       frameCount: frameCount ?? this.frameCount,
       sampleTestMode: sampleTestMode ?? this.sampleTestMode,
-      sampleImagePath: sampleImagePath != null ? sampleImagePath() : this.sampleImagePath,
-      lastPipelineError: lastPipelineError != null ? lastPipelineError() : this.lastPipelineError,
+      sampleImagePath:
+          sampleImagePath != null ? sampleImagePath() : this.sampleImagePath,
+      lastPipelineError: lastPipelineError != null
+          ? lastPipelineError()
+          : this.lastPipelineError,
       failure: failure ?? this.failure,
     );
   }

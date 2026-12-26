@@ -9,8 +9,10 @@ class StatisticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int totalDefects = state.d00Count + state.d10Count + state.d20Count + state.d40Count;
-    final double qualityIndex = (100.0 - (totalDefects * 3.5)).clamp(15.0, 100.0);
+    final int totalDefects =
+        state.d00Count + state.d10Count + state.d20Count + state.d40Count;
+    final double qualityIndex =
+        (100.0 - (totalDefects * 3.5)).clamp(15.0, 100.0);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -18,7 +20,8 @@ class StatisticsScreen extends StatelessWidget {
         backgroundColor: const Color(0xE60B0F17),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.laserCyan, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: AppColors.laserCyan, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
@@ -98,7 +101,8 @@ class StatisticsScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xE6151C28),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: qualityColor.withValues(alpha: 0.6), width: 1.5),
+        border:
+            Border.all(color: qualityColor.withValues(alpha: 0.6), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: qualityColor.withValues(alpha: 0.15),
@@ -191,15 +195,29 @@ class StatisticsScreen extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 1.8,
       children: [
-        _buildMetricTile('INFERENCE LATENCY', '${state.inferenceLatencyMs} ms', Icons.speed_rounded, AppColors.laserCyan),
-        _buildMetricTile('VISION FRAMERATE', '${state.fps.toStringAsFixed(1)} FPS', Icons.camera_enhance_rounded, AppColors.laserCyan),
-        _buildMetricTile('PEAK SEVERITY', '${state.maxSeverityScore.toStringAsFixed(1)} / 10', Icons.priority_high_rounded, AppColors.d40Pothole),
-        _buildMetricTile('ROADWAY SPEED', '${state.gpsData.speedKmh.toStringAsFixed(0)} KM/H', Icons.navigation_rounded, AppColors.successGps),
+        _buildMetricTile('INFERENCE LATENCY', '${state.inferenceLatencyMs} ms',
+            Icons.speed_rounded, AppColors.laserCyan),
+        _buildMetricTile(
+            'VISION FRAMERATE',
+            '${state.fps.toStringAsFixed(1)} FPS',
+            Icons.camera_enhance_rounded,
+            AppColors.laserCyan),
+        _buildMetricTile(
+            'PEAK SEVERITY',
+            '${state.maxSeverityScore.toStringAsFixed(1)} / 10',
+            Icons.priority_high_rounded,
+            AppColors.d40Pothole),
+        _buildMetricTile(
+            'ROADWAY SPEED',
+            '${state.gpsData.speedKmh.toStringAsFixed(0)} KM/H',
+            Icons.navigation_rounded,
+            AppColors.successGps),
       ],
     );
   }
 
-  Widget _buildMetricTile(String label, String value, IconData icon, Color color) {
+  Widget _buildMetricTile(
+      String label, String value, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -250,19 +268,24 @@ class StatisticsScreen extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _buildDefectRow('D00', 'Longitudinal Crack', state.d00Count, total, AppColors.d00Longitudinal),
+          _buildDefectRow('D00', 'Longitudinal Crack', state.d00Count, total,
+              AppColors.d00Longitudinal),
           const Divider(color: AppColors.border, height: 18),
-          _buildDefectRow('D10', 'Transverse Crack', state.d10Count, total, AppColors.d10Transverse),
+          _buildDefectRow('D10', 'Transverse Crack', state.d10Count, total,
+              AppColors.d10Transverse),
           const Divider(color: AppColors.border, height: 18),
-          _buildDefectRow('D20', 'Alligator Crack', state.d20Count, total, AppColors.d20Alligator),
+          _buildDefectRow('D20', 'Alligator Crack', state.d20Count, total,
+              AppColors.d20Alligator),
           const Divider(color: AppColors.border, height: 18),
-          _buildDefectRow('D40', 'Pothole (Severe)', state.d40Count, total, AppColors.d40Pothole),
+          _buildDefectRow('D40', 'Pothole (Severe)', state.d40Count, total,
+              AppColors.d40Pothole),
         ],
       ),
     );
   }
 
-  Widget _buildDefectRow(String code, String name, int count, int total, Color color) {
+  Widget _buildDefectRow(
+      String code, String name, int count, int total, Color color) {
     final double ratio = total > 0 ? (count / total) : 0.0;
 
     return Column(
@@ -274,20 +297,27 @@ class StatisticsScreen extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     code,
-                    style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900),
+                    style: TextStyle(
+                        color: color,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   name,
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -326,22 +356,31 @@ class StatisticsScreen extends StatelessWidget {
         children: [
           _buildStatusRow(
             'Inference Acceleration',
-            state.isNativeRustEngine ? 'Rust Core SIMD + NEON' : 'TFLite NNAPI GPU Delegate',
+            state.isNativeRustEngine
+                ? 'Rust Core SIMD + NEON'
+                : 'TFLite NNAPI GPU Delegate',
             AppColors.laserCyan,
           ),
           const SizedBox(height: 10),
-          _buildStatusRow('Active Weights', 'YOLO11n RDD2022 INT8 QAT (3.2 MB)', Colors.white),
+          _buildStatusRow('Active Weights', 'YOLO11n RDD2022 INT8 QAT (3.2 MB)',
+              Colors.white),
           const SizedBox(height: 10),
           _buildStatusRow(
             'Operational Mode',
-            state.isBenchTestMode ? 'BENCH TEST (Override 0 KM/H)' : 'AUTOMOTIVE DRIVE MODE',
+            state.isBenchTestMode
+                ? 'BENCH TEST (Override 0 KM/H)'
+                : 'AUTOMOTIVE DRIVE MODE',
             state.isBenchTestMode ? AppColors.warning : AppColors.successGps,
           ),
           const SizedBox(height: 10),
           _buildStatusRow(
             'SQLite WAL Deduplication',
-            state.pendingSyncCount == 0 ? 'SYNCHRONIZED (0 Pending)' : '${state.pendingSyncCount} Items Queued',
-            state.pendingSyncCount == 0 ? AppColors.successGps : AppColors.warning,
+            state.pendingSyncCount == 0
+                ? 'SYNCHRONIZED (0 Pending)'
+                : '${state.pendingSyncCount} Items Queued',
+            state.pendingSyncCount == 0
+                ? AppColors.successGps
+                : AppColors.warning,
           ),
         ],
       ),
@@ -354,11 +393,18 @@ class StatisticsScreen extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.w600),
         ),
         Text(
           value,
-          style: TextStyle(color: valueColor, fontSize: 11, fontWeight: FontWeight.w800, fontFamily: 'monospace'),
+          style: TextStyle(
+              color: valueColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'monospace'),
         ),
       ],
     );

@@ -49,13 +49,16 @@ class CameraHudOverlay extends StatelessWidget {
                 const SizedBox(height: 4),
 
                 // 2. Non-Road Surface Alert or Scene Status Chip
-                if (!state.isRoadDetected && !state.isBenchTestMode && state.isRoadGateEnabled)
+                if (!state.isRoadDetected &&
+                    !state.isBenchTestMode &&
+                    state.isRoadGateEnabled)
                   _buildSurfaceGateAlertBanner(context)
                 else
                   _buildSceneStatusChip(context),
 
                 // 3. Critical Hazard Alert Banner
-                if (state.criticalHazardAlert != null && (state.isRoadDetected || state.isBenchTestMode))
+                if (state.criticalHazardAlert != null &&
+                    (state.isRoadDetected || state.isBenchTestMode))
                   _buildCriticalWarningBanner(context),
 
                 const Spacer(),
@@ -118,7 +121,8 @@ class CameraHudOverlay extends StatelessWidget {
                         // Speedometer Icon & Value
                         Icon(
                           Icons.speed_rounded,
-                          color: isBench ? AppColors.warning : AppColors.laserCyan,
+                          color:
+                              isBench ? AppColors.warning : AppColors.laserCyan,
                           size: 18,
                         ),
                         const SizedBox(width: 3),
@@ -153,18 +157,22 @@ class CameraHudOverlay extends StatelessWidget {
                           onTap: onToggleBenchMode,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(
                               color: isBench
                                   ? AppColors.laserCyan.withValues(alpha: 0.25)
                                   : (state.isLowSpeed
-                                      ? AppColors.warning.withValues(alpha: 0.20)
+                                      ? AppColors.warning
+                                          .withValues(alpha: 0.20)
                                       : AppColors.surfaceLight),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: isBench
                                     ? AppColors.laserCyan
-                                    : (state.isLowSpeed ? AppColors.warning : AppColors.border),
+                                    : (state.isLowSpeed
+                                        ? AppColors.warning
+                                        : AppColors.border),
                                 width: 1.0,
                               ),
                             ),
@@ -178,18 +186,24 @@ class CameraHudOverlay extends StatelessWidget {
                                     shape: BoxShape.circle,
                                     color: isBench
                                         ? AppColors.laserCyan
-                                        : (state.isLowSpeed ? AppColors.warning : AppColors.successGps),
+                                        : (state.isLowSpeed
+                                            ? AppColors.warning
+                                            : AppColors.successGps),
                                   ),
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
                                   isBench
                                       ? 'BENCH'
-                                      : (state.isLowSpeed ? 'STANDBY' : 'DRIVE'),
+                                      : (state.isLowSpeed
+                                          ? 'STANDBY'
+                                          : 'DRIVE'),
                                   style: TextStyle(
                                     color: isBench
                                         ? AppColors.laserCyan
-                                        : (state.isLowSpeed ? AppColors.warning : AppColors.textPrimary),
+                                        : (state.isLowSpeed
+                                            ? AppColors.warning
+                                            : AppColors.textPrimary),
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.4,
@@ -208,14 +222,17 @@ class CameraHudOverlay extends StatelessWidget {
                           onTap: onCycleSampleTest,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 4),
                             decoration: BoxDecoration(
                               color: state.sampleTestMode > 0
                                   ? AppColors.laserCyan.withValues(alpha: 0.35)
                                   : AppColors.surfaceLight,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: state.sampleTestMode > 0 ? AppColors.laserCyan : AppColors.border,
+                                color: state.sampleTestMode > 0
+                                    ? AppColors.laserCyan
+                                    : AppColors.border,
                                 width: 1.0,
                               ),
                             ),
@@ -225,9 +242,13 @@ class CameraHudOverlay extends StatelessWidget {
                                 Text(
                                   state.sampleTestMode == 1
                                       ? '🧪 S1:POTHOLE'
-                                      : (state.sampleTestMode == 2 ? '🧪 S2:CRACKS' : '🧪 TEST'),
+                                      : (state.sampleTestMode == 2
+                                          ? '🧪 S2:CRACKS'
+                                          : '🧪 TEST'),
                                   style: TextStyle(
-                                    color: state.sampleTestMode > 0 ? AppColors.laserCyan : AppColors.textPrimary,
+                                    color: state.sampleTestMode > 0
+                                        ? AppColors.laserCyan
+                                        : AppColors.textPrimary,
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 0.3,
@@ -246,13 +267,17 @@ class CameraHudOverlay extends StatelessWidget {
                       children: [
                         // Quick Language Switcher Button (AR / EN)
                         GestureDetector(
-                          onTap: () => AppLanguageNotifier.instance.toggleLanguage(),
+                          onTap: () =>
+                              AppLanguageNotifier.instance.toggleLanguage(),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AppColors.laserCyan.withValues(alpha: 0.15),
+                              color:
+                                  AppColors.laserCyan.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.laserCyan, width: 0.8),
+                              border: Border.all(
+                                  color: AppColors.laserCyan, width: 0.8),
                             ),
                             child: Text(
                               AppStrings.languageToggleLabel,
@@ -268,8 +293,12 @@ class CameraHudOverlay extends StatelessWidget {
 
                         // GPS Indicator
                         Icon(
-                          state.gpsData.isGpsLocked ? Icons.gps_fixed_rounded : Icons.gps_not_fixed_rounded,
-                          color: state.gpsData.isGpsLocked ? AppColors.successGps : AppColors.warning,
+                          state.gpsData.isGpsLocked
+                              ? Icons.gps_fixed_rounded
+                              : Icons.gps_not_fixed_rounded,
+                          color: state.gpsData.isGpsLocked
+                              ? AppColors.successGps
+                              : AppColors.warning,
                           size: 15,
                         ),
                         const SizedBox(width: 6),
@@ -285,13 +314,19 @@ class CameraHudOverlay extends StatelessWidget {
                                   : AppColors.surfaceLight,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: state.isMuted ? AppColors.error : AppColors.border,
+                                color: state.isMuted
+                                    ? AppColors.error
+                                    : AppColors.border,
                                 width: 0.8,
                               ),
                             ),
                             child: Icon(
-                              state.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                              color: state.isMuted ? AppColors.error : AppColors.laserCyan,
+                              state.isMuted
+                                  ? Icons.volume_off_rounded
+                                  : Icons.volume_up_rounded,
+                              color: state.isMuted
+                                  ? AppColors.error
+                                  : AppColors.laserCyan,
                               size: 14,
                             ),
                           ),
@@ -308,7 +343,8 @@ class CameraHudOverlay extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           colors: [Color(0xFF1E2838), Color(0xFF151C28)],
@@ -327,7 +363,9 @@ class CameraHudOverlay extends StatelessWidget {
                           Icon(
                             Icons.memory_rounded,
                             size: 11,
-                            color: state.isNativeRustEngine ? AppColors.laserCyan : AppColors.warning,
+                            color: state.isNativeRustEngine
+                                ? AppColors.laserCyan
+                                : AppColors.warning,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -335,7 +373,9 @@ class CameraHudOverlay extends StatelessWidget {
                                 ? 'RUST SIMD + YOLO11n INT8'
                                 : 'DART + YOLO11n INT8',
                             style: TextStyle(
-                              color: state.isNativeRustEngine ? AppColors.laserCyan : AppColors.textPrimary,
+                              color: state.isNativeRustEngine
+                                  ? AppColors.laserCyan
+                                  : AppColors.textPrimary,
                               fontSize: 8.5,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.4,
@@ -350,7 +390,9 @@ class CameraHudOverlay extends StatelessWidget {
                       height: 6,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: state.frameCount % 2 == 0 ? AppColors.successGps : AppColors.successGps.withValues(alpha: 0.35),
+                        color: state.frameCount % 2 == 0
+                            ? AppColors.successGps
+                            : AppColors.successGps.withValues(alpha: 0.35),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.successGps.withValues(alpha: 0.8),
@@ -391,7 +433,8 @@ class CameraHudOverlay extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 16),
+          const Icon(Icons.error_outline_rounded,
+              color: AppColors.error, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -436,7 +479,8 @@ class CameraHudOverlay extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.fence_rounded, color: AppColors.warning, size: 18),
+                  const Icon(Icons.fence_rounded,
+                      color: AppColors.warning, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -452,7 +496,8 @@ class CameraHudOverlay extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: AppColors.laserCyan,
                       borderRadius: BorderRadius.circular(4),
@@ -484,11 +529,13 @@ class CameraHudOverlay extends StatelessWidget {
     IconData statusIcon;
     Color statusColor;
 
-    if (state.sceneStatusText.contains('OCCLUDED') || state.sceneStatusText.contains('BLOCKED')) {
+    if (state.sceneStatusText.contains('OCCLUDED') ||
+        state.sceneStatusText.contains('BLOCKED')) {
       statusText = '⚠️ CAMERA LENS OCCLUDED';
       statusIcon = Icons.lens_blur_rounded;
       statusColor = const Color(0xFFEF4444); // Crimson
-    } else if (state.sceneStatusText.contains('SURFACE GATE') || state.sceneStatusText.contains('NON-ROAD')) {
+    } else if (state.sceneStatusText.contains('SURFACE GATE') ||
+        state.sceneStatusText.contains('NON-ROAD')) {
       statusText = 'SURFACE GATE: NON-ROAD SCENE (PAUSE)';
       statusIcon = Icons.fence_rounded;
       statusColor = AppColors.warning; // Amber
@@ -525,7 +572,8 @@ class CameraHudOverlay extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xB30B0F17),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: statusColor.withValues(alpha: 0.5), width: 1.0),
+              border: Border.all(
+                  color: statusColor.withValues(alpha: 0.5), width: 1.0),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -577,7 +625,8 @@ class CameraHudOverlay extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.emergency_outlined, color: Colors.white, size: 24),
+                const Icon(Icons.emergency_outlined,
+                    color: Colors.white, size: 24),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -631,28 +680,37 @@ class CameraHudOverlay extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // 4 Defect Counters
-                _buildClassCounterChip('D00', state.d00Count, AppColors.d00Longitudinal),
-                _buildClassCounterChip('D10', state.d10Count, AppColors.d10Transverse),
-                _buildClassCounterChip('D20', state.d20Count, AppColors.d20Alligator),
-                _buildClassCounterChip('D40', state.d40Count, AppColors.d40Pothole),
+                _buildClassCounterChip(
+                    'D00', state.d00Count, AppColors.d00Longitudinal),
+                _buildClassCounterChip(
+                    'D10', state.d10Count, AppColors.d10Transverse),
+                _buildClassCounterChip(
+                    'D20', state.d20Count, AppColors.d20Alligator),
+                _buildClassCounterChip(
+                    'D40', state.d40Count, AppColors.d40Pothole),
 
                 // Peak Severity Gauge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
                     color: state.maxSeverityScore > 6.0
                         ? AppColors.d40Pothole.withValues(alpha: 0.25)
                         : AppColors.surfaceLight,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: state.maxSeverityScore > 6.0 ? AppColors.d40Pothole : AppColors.border,
+                      color: state.maxSeverityScore > 6.0
+                          ? AppColors.d40Pothole
+                          : AppColors.border,
                       width: 0.8,
                     ),
                   ),
                   child: Text(
                     'SEV ${state.maxSeverityScore.toStringAsFixed(1)}',
                     style: TextStyle(
-                      color: state.maxSeverityScore > 6.0 ? AppColors.d40Pothole : AppColors.laserCyan,
+                      color: state.maxSeverityScore > 6.0
+                          ? AppColors.d40Pothole
+                          : AppColors.laserCyan,
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
                       fontFamily: 'monospace',
@@ -662,21 +720,28 @@ class CameraHudOverlay extends StatelessWidget {
 
                 // SQLite WAL Queue Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
                     color: state.pendingSyncCount > 0
                         ? AppColors.warning.withValues(alpha: 0.2)
                         : AppColors.successGps.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: state.pendingSyncCount > 0 ? AppColors.warning : AppColors.successGps,
+                      color: state.pendingSyncCount > 0
+                          ? AppColors.warning
+                          : AppColors.successGps,
                       width: 0.6,
                     ),
                   ),
                   child: Text(
-                    state.pendingSyncCount == 0 ? 'WAL: OK' : 'WAL: ${state.pendingSyncCount}',
+                    state.pendingSyncCount == 0
+                        ? 'WAL: OK'
+                        : 'WAL: ${state.pendingSyncCount}',
                     style: TextStyle(
-                      color: state.pendingSyncCount > 0 ? AppColors.warning : AppColors.successGps,
+                      color: state.pendingSyncCount > 0
+                          ? AppColors.warning
+                          : AppColors.successGps,
                       fontSize: 8.5,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'monospace',
@@ -752,9 +817,13 @@ class CameraHudOverlay extends StatelessWidget {
 
                 // 2. Road ROI / Surface Gate Toggle Button
                 _buildDockButton(
-                  icon: state.isRoadGateEnabled ? Icons.fence_rounded : Icons.crop_free_rounded,
+                  icon: state.isRoadGateEnabled
+                      ? Icons.fence_rounded
+                      : Icons.crop_free_rounded,
                   label: state.isRoadGateEnabled ? 'Gate: ON' : 'Gate: OFF',
-                  color: state.isRoadGateEnabled ? AppColors.laserCyan : AppColors.warning,
+                  color: state.isRoadGateEnabled
+                      ? AppColors.laserCyan
+                      : AppColors.warning,
                   onTap: onToggleRoadGate,
                 ),
 
@@ -762,7 +831,8 @@ class CameraHudOverlay extends StatelessWidget {
                 GestureDetector(
                   onTap: onToggleStreaming,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: state.isStreaming
@@ -772,7 +842,10 @@ class CameraHudOverlay extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: (state.isStreaming ? Colors.red : AppColors.laserCyan).withValues(alpha: 0.40),
+                          color: (state.isStreaming
+                                  ? Colors.red
+                                  : AppColors.laserCyan)
+                              .withValues(alpha: 0.40),
                           blurRadius: 14,
                           spreadRadius: 1,
                         ),
@@ -782,15 +855,19 @@ class CameraHudOverlay extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          state.isStreaming ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          color: state.isStreaming ? Colors.white : Colors.black,
+                          state.isStreaming
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color:
+                              state.isStreaming ? Colors.white : Colors.black,
                           size: 18,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           state.isStreaming ? 'SCANNING' : 'RESUME',
                           style: TextStyle(
-                            color: state.isStreaming ? Colors.white : Colors.black,
+                            color:
+                                state.isStreaming ? Colors.white : Colors.black,
                             fontSize: 11,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.5,
@@ -803,9 +880,13 @@ class CameraHudOverlay extends StatelessWidget {
 
                 // 4. Night Vision Torch Toggle Button
                 _buildDockButton(
-                  icon: state.isTorchOn ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,
+                  icon: state.isTorchOn
+                      ? Icons.flashlight_on_rounded
+                      : Icons.flashlight_off_rounded,
                   label: AppStrings.isArabic ? 'كشاف' : 'Torch',
-                  color: state.isTorchOn ? AppColors.warning : AppColors.textSecondary,
+                  color: state.isTorchOn
+                      ? AppColors.warning
+                      : AppColors.textSecondary,
                   onTap: onToggleTorch,
                 ),
 

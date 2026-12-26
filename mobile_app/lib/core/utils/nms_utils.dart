@@ -11,8 +11,10 @@ class NmsUtils {
     final double intersectionRight = min(a.right, b.right);
     final double intersectionBottom = min(a.bottom, b.bottom);
 
-    final double intersectionWidth = max(0.0, intersectionRight - intersectionLeft);
-    final double intersectionHeight = max(0.0, intersectionBottom - intersectionTop);
+    final double intersectionWidth =
+        max(0.0, intersectionRight - intersectionLeft);
+    final double intersectionHeight =
+        max(0.0, intersectionBottom - intersectionTop);
     final double intersectionArea = intersectionWidth * intersectionHeight;
 
     final double areaA = a.width * a.height;
@@ -34,7 +36,8 @@ class NmsUtils {
     if (detections.isEmpty) return [];
 
     // Filter by confidence
-    final filtered = detections.where((d) => d.confidence >= confThreshold).toList();
+    final filtered =
+        detections.where((d) => d.confidence >= confThreshold).toList();
 
     // Group by class to prevent cross-class suppression
     final Map<int, List<DetectionResult>> classGroups = {};
@@ -55,7 +58,8 @@ class NmsUtils {
 
         bool shouldKeep = true;
         for (final accepted in selected) {
-          final iou = calculateIoU(candidate.normalizedRect, accepted.normalizedRect);
+          final iou =
+              calculateIoU(candidate.normalizedRect, accepted.normalizedRect);
           if (iou > iouThreshold) {
             shouldKeep = false;
             break;

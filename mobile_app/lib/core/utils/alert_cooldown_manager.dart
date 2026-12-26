@@ -5,7 +5,8 @@ import 'temporal_filter.dart';
 /// Singleton Audio & Haptic Cooldown Manager.
 /// Eliminates continuous chime looping and alert noise spam.
 class AlertCooldownManager {
-  static final AlertCooldownManager _instance = AlertCooldownManager._internal();
+  static final AlertCooldownManager _instance =
+      AlertCooldownManager._internal();
   factory AlertCooldownManager({AudioPlayer? player}) {
     if (player != null) {
       _instance._audioPlayer = player;
@@ -45,7 +46,8 @@ class AlertCooldownManager {
       if (!track.isConfirmed) continue;
 
       final lastAlert = _lastAlertByClass[track.classId];
-      final bool onCooldown = lastAlert != null && now.difference(lastAlert) < classCooldown;
+      final bool onCooldown =
+          lastAlert != null && now.difference(lastAlert) < classCooldown;
 
       // Tier 1: Moderate confidence (0.50 - 0.69) -> Silent visual HUD + gentle haptic
       if (track.confidence >= 0.50 && track.confidence < 0.70) {

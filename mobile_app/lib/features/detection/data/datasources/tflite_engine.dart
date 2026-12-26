@@ -1,5 +1,7 @@
-import 'dart:math';
 import 'dart:typed_data';
+import 'dart:math';
+import 'package:flutter/foundation.dart' show listEquals;
+import '../../../../core/services/model_store.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
@@ -10,22 +12,20 @@ import '../../domain/models/detection_result.dart';
 /// Strictly executes real TFLite neural network inference with NO fake/synthetic fallbacks.
 class TfliteEngine {
   // Use the verified road damage model (per-tensor INT8, 512x512 input, [1, 9, 5376] output)
-  static const String primaryModelAssetPath = 'assets/models/road_damage_yolo11n_float16.tflite';
-  static const String fallbackModelAssetPath = 'assets/models/yolo11n_int8.tflite';
+  static const String primaryModelAssetPath =
+      'assets/models/road_damage_yolo11n_float16.tflite';
+  bool usingBackup = false;
   static const String labelsAssetPath = 'assets/models/labels.txt';
 
   Interpreter? _interpreter;
   List<String> _labels = [];
   bool _isInitialized = false;
 
-  int _modelInputW = 512;
-  int _modelInputH = 512;
-  TensorType _inputType = TensorType.int8;
-  double _inputScale = 0.00392157;
-  int _inputZeroPoint = -128;
-
-  List<int> _outputShape = [1, 9, 5376];
-  TensorType _outputType = TensorType.int8;
+  int get _modelInputW => usingBackup ? 640 : 512;
+  int get _modelInputH => _modelInputW;
+  late final _backupInput = Float32List(3 * 640 * 640);
+  late final _backupOutput = Float32List(8 * 8400);
+  late List<int> _outputShape;
   double _outputScale = 0.00392157;
   int _outputZeroPoint = -128;
 
@@ -66,61 +66,71 @@ class TfliteEngine {
 
       final options = InterpreterOptions()..threads = 4;
 
-      // 2. Load model from assets
       try {
-        _interpreter = await Interpreter.fromAsset(primaryModelAssetPath, options: options);
-        _interpreter?.allocateTensors();
-        debugPrint('[TfliteEngine] Successfully loaded primary model: $primaryModelAssetPath');
-      } catch (e) {
-        debugPrint('[TfliteEngine] Primary model load error: $e. Trying fallback: $fallbackModelAssetPath');
         try {
-          _interpreter = await Interpreter.fromAsset(fallbackModelAssetPath, options: options);
-          _interpreter?.allocateTensors();
-          debugPrint('[TfliteEngine] Successfully loaded fallback model: $fallbackModelAssetPath');
-        } catch (fErr) {
-          debugPrint('[TfliteEngine] Fatal: Failed to load both models: $fErr');
+          _interpreter = await Interpreter.fromAsset(primaryModelAssetPath,
+              options: options);
+          _validateModel();
+        } catch (_) {
+          _interpreter?.close();
+          _interpreter = null;
+          _interpreter =
+              Interpreter.fromBuffer(await ModelStore.read(), options: options);
+          usingBackup = true;
+          _validateModel();
         }
-      }
-
-      if (_interpreter != null) {
-        final inTensor = _interpreter!.getInputTensor(0);
-        final inShape = inTensor.shape;
-        _inputType = inTensor.type;
-        _inputScale = inTensor.params.scale > 0 ? inTensor.params.scale : 0.00392157;
-        _inputZeroPoint = inTensor.params.zeroPoint;
-
-        if (inShape.length >= 4) {
-          // NHWC: [1, H, W, C]
-          _modelInputH = inShape[1];
-          _modelInputW = inShape[2];
-        }
-
-        final outTensor = _interpreter!.getOutputTensor(0);
-        _outputShape = outTensor.shape;
-        _outputType = outTensor.type;
-        _outputScale = outTensor.params.scale > 0 ? outTensor.params.scale : 0.00392157;
-        _outputZeroPoint = outTensor.params.zeroPoint;
-
-        debugPrint('[TfliteEngine] Model Input: shape=$inShape, type=$_inputType, scale=$_inputScale, zp=$_inputZeroPoint');
-        debugPrint('[TfliteEngine] Model Output: shape=$_outputShape, type=$_outputType, scale=$_outputScale, zp=$_outputZeroPoint');
+      } finally {
+        options.delete();
       }
 
       _isInitialized = true;
       debugPrint('[TfliteEngine] Engine ready.');
     } catch (e, st) {
       debugPrint('[TfliteEngine] Initialization failed: $e\n$st');
-      _isInitialized = true;
+      dispose();
+      rethrow;
+    }
+  }
+
+  // Registry filenames describe the weights. Tensor layouts differ between exports.
+  void _validateModel() {
+    final input = _interpreter!.getInputTensor(0);
+    final output = _interpreter!.getOutputTensor(0);
+    final type = usingBackup ? TensorType.float32 : TensorType.int8;
+    if (input.type != type ||
+        output.type != type ||
+        !listEquals(
+            input.shape, usingBackup ? [1, 3, 640, 640] : [1, 512, 512, 3]) ||
+        !listEquals(output.shape, usingBackup ? [1, 8, 8400] : [1, 9, 5376])) {
+      throw StateError('Unsupported model tensors');
+    }
+    _outputShape = output.shape;
+    if (!usingBackup) {
+      _outputScale = output.params.scale;
+      _outputZeroPoint = output.params.zeroPoint;
+    }
+  }
+
+  /// Resize interleaved camera RGB to normalized planar RGB for the backup.
+  static void prepareBackupInput(Int8List rgb, Float32List target) {
+    const plane = 640 * 640;
+    for (int y = 0; y < 640; y++) {
+      final row = (y * 512 ~/ 640) * 512;
+      for (int x = 0; x < 640; x++) {
+        final src = (row + x * 512 ~/ 640) * 3;
+        final dst = y * 640 + x;
+        target[dst] = (rgb[src] + 128) / 255;
+        target[plane + dst] = (rgb[src + 1] + 128) / 255;
+        target[2 * plane + dst] = (rgb[src + 2] + 128) / 255;
+      }
     }
   }
 
   /// Gatekeeper: Spectral Road Surface Classifier (Road vs Non-Road).
   /// Rejects indoor scenes (white walls, doors, colorful carpets, wooden floors).
-  Future<bool> checkRoadSurface(Float32List inputBuffer, {bool benchMode = false}) async {
+  Future<bool> checkRoadSurface(Float32List inputBuffer,
+      {bool benchMode = false}) async {
     if (benchMode) return true; // Bench test bypasses road surface gate
-
-    if (!_isInitialized) {
-      await initialize();
-    }
 
     try {
       const int w = 640;
@@ -186,12 +196,9 @@ class TfliteEngine {
   }
 
   /// Fast Zero-Allocation Road Surface Classifier directly on [1, 512, 512, 3] Int8 buffer.
-  Future<bool> checkRoadSurfaceInt8(Int8List inputBuffer, {bool benchMode = false}) async {
+  Future<bool> checkRoadSurfaceInt8(Int8List inputBuffer,
+      {bool benchMode = false}) async {
     if (benchMode) return true; // Bench test bypasses road surface gate
-
-    if (!_isInitialized) {
-      await initialize();
-    }
 
     try {
       const int w = 512;
@@ -274,165 +281,34 @@ class TfliteEngine {
     final effectiveRoiTop = benchMode ? 0.0 : roadRoiTop;
     final effectiveConf = confThreshold;
 
-    try {
-      // 1. Direct model invocation into pre-allocated output buffer (0 heap bytes allocated)
-      _interpreter!.runForMultipleInputs([inputTensor.buffer], {0: _reusableOutputBuffer.buffer});
-
-      final int totalOutElements = _outputShape.reduce((a, b) => a * b);
-      final double os = _outputScale;
-      final int ozp = _outputZeroPoint;
-
-      for (int i = 0; i < totalOutElements; i++) {
-        _reusableDequantizedOutput[i] = (_reusableOutputBuffer[i] - ozp) * os;
-      }
-
-      // 2. Parse YOLO boxes
+    if (usingBackup) {
+      prepareBackupInput(inputTensor, _backupInput);
+      _interpreter!.runForMultipleInputs(
+          [_backupInput.buffer], {0: _backupOutput.buffer});
       return _parseFlatYoloOutput(
-        _reusableDequantizedOutput,
-        _outputShape,
-        effectiveConf,
-        iouThreshold,
-        roadRoiTop: effectiveRoiTop,
-      );
-    } catch (e, st) {
-      debugPrint('[TfliteEngine] Exception during INT8 inference: $e\n$st');
-      return [];
+          _backupOutput, _outputShape, effectiveConf, iouThreshold,
+          roadRoiTop: effectiveRoiTop);
     }
-  }
+    // 1. Direct model invocation into pre-allocated output buffer (0 heap bytes allocated)
+    _interpreter!.runForMultipleInputs(
+        [inputTensor.buffer], {0: _reusableOutputBuffer.buffer});
 
-  /// Runs inference on a normalized [1, 640, 640, 3] Float32 buffer.
-  /// Strictly returns empty list `[]` when no real damage is detected or if an error occurs.
-  Future<List<DetectionResult>> runInference(
-    Float32List inputBuffer, {
-    double confThreshold = 0.20,
-    double iouThreshold = 0.35,
-    double roadRoiTop = 0.20,
-    bool benchMode = false,
-  }) async {
-    if (!_isInitialized) {
-      await initialize();
+    final int totalOutElements = _outputShape.reduce((a, b) => a * b);
+    final double os = _outputScale;
+    final int ozp = _outputZeroPoint;
+
+    for (int i = 0; i < totalOutElements; i++) {
+      _reusableDequantizedOutput[i] = (_reusableOutputBuffer[i] - ozp) * os;
     }
 
-    if (_interpreter == null) {
-      return [];
-    }
-
-    final effectiveRoiTop = benchMode ? 0.0 : roadRoiTop;
-    final effectiveConf = confThreshold;
-
-    try {
-      // 1. Resample and quantize input buffer to match model input dimensions [modelH, modelW, 3]
-      final int modelW = _modelInputW;
-      final int modelH = _modelInputH;
-      const int srcW = 640;
-      const int srcH = 640;
-      final int inputLen = modelW * modelH * 3;
-
-      final ByteBuffer inputByteBuffer;
-
-      if (_inputType == TensorType.int8) {
-        final i8 = Int8List(inputLen);
-        final double invScale = 1.0 / _inputScale;
-        final int zp = _inputZeroPoint;
-
-        int outIdx = 0;
-        for (int y = 0; y < modelH; y++) {
-          final int srcY = (y * srcH) ~/ modelH;
-          for (int x = 0; x < modelW; x++) {
-            final int srcX = (x * srcW) ~/ modelW;
-            final int srcIdx = (srcY * srcW + srcX) * 3;
-
-            final double r = inputBuffer[srcIdx];
-            final double g = inputBuffer[srcIdx + 1];
-            final double b = inputBuffer[srcIdx + 2];
-
-            i8[outIdx++] = (r * invScale + zp).round().clamp(-128, 127);
-            i8[outIdx++] = (g * invScale + zp).round().clamp(-128, 127);
-            i8[outIdx++] = (b * invScale + zp).round().clamp(-128, 127);
-          }
-        }
-        inputByteBuffer = i8.buffer;
-      } else if (_inputType == TensorType.uint8) {
-        final u8 = Uint8List(inputLen);
-        final double invScale = 1.0 / _inputScale;
-        final int zp = _inputZeroPoint;
-
-        int outIdx = 0;
-        for (int y = 0; y < modelH; y++) {
-          final int srcY = (y * srcH) ~/ modelH;
-          for (int x = 0; x < modelW; x++) {
-            final int srcX = (x * srcW) ~/ modelW;
-            final int srcIdx = (srcY * srcW + srcX) * 3;
-
-            final double r = inputBuffer[srcIdx];
-            final double g = inputBuffer[srcIdx + 1];
-            final double b = inputBuffer[srcIdx + 2];
-
-            u8[outIdx++] = (r * invScale + zp).round().clamp(0, 255);
-            u8[outIdx++] = (g * invScale + zp).round().clamp(0, 255);
-            u8[outIdx++] = (b * invScale + zp).round().clamp(0, 255);
-          }
-        }
-        inputByteBuffer = u8.buffer;
-      } else {
-        // Float32
-        final f32 = Float32List(inputLen);
-        int outIdx = 0;
-        for (int y = 0; y < modelH; y++) {
-          final int srcY = (y * srcH) ~/ modelH;
-          for (int x = 0; x < modelW; x++) {
-            final int srcX = (x * srcW) ~/ modelW;
-            final int srcIdx = (srcY * srcW + srcX) * 3;
-
-            f32[outIdx++] = inputBuffer[srcIdx];
-            f32[outIdx++] = inputBuffer[srcIdx + 1];
-            f32[outIdx++] = inputBuffer[srcIdx + 2];
-          }
-        }
-        inputByteBuffer = f32.buffer;
-      }
-
-      // 2. Prepare Output Tensor buffer
-      final int totalOutElements = _outputShape.reduce((a, b) => a * b);
-      final Float32List dequantizedOutput;
-
-      if (_outputType == TensorType.int8) {
-        final rawOut = Int8List(totalOutElements);
-        _interpreter!.runForMultipleInputs([inputByteBuffer], {0: rawOut.buffer});
-
-        dequantizedOutput = Float32List(totalOutElements);
-        final double os = _outputScale;
-        final int ozp = _outputZeroPoint;
-        for (int i = 0; i < totalOutElements; i++) {
-          dequantizedOutput[i] = (rawOut[i] - ozp) * os;
-        }
-      } else if (_outputType == TensorType.uint8) {
-        final rawOut = Uint8List(totalOutElements);
-        _interpreter!.runForMultipleInputs([inputByteBuffer], {0: rawOut.buffer});
-
-        dequantizedOutput = Float32List(totalOutElements);
-        final double os = _outputScale;
-        final int ozp = _outputZeroPoint;
-        for (int i = 0; i < totalOutElements; i++) {
-          dequantizedOutput[i] = (rawOut[i] - ozp) * os;
-        }
-      } else {
-        dequantizedOutput = Float32List(totalOutElements);
-        _interpreter!.runForMultipleInputs([inputByteBuffer], {0: dequantizedOutput.buffer});
-      }
-
-      // 3. Parse YOLO boxes
-      return _parseFlatYoloOutput(
-        dequantizedOutput,
-        _outputShape,
-        effectiveConf,
-        iouThreshold,
-        roadRoiTop: effectiveRoiTop,
-      );
-    } catch (e, st) {
-      debugPrint('[TfliteEngine] Exception during inference execution: $e\n$st');
-      return [];
-    }
+    // 2. Parse YOLO boxes
+    return _parseFlatYoloOutput(
+      _reusableDequantizedOutput,
+      _outputShape,
+      effectiveConf,
+      iouThreshold,
+      roadRoiTop: effectiveRoiTop,
+    );
   }
 
   /// Parses flat YOLO tensor buffer [1, C, N] or [1, N, C] into bounding boxes and applies NMS.
@@ -444,8 +320,10 @@ class TfliteEngine {
     double roadRoiTop = 0.20,
   }) {
     final List<DetectionResult> candidates = [];
-    final int dim1 = outputShape.length >= 2 ? outputShape[outputShape.length - 2] : 9;
-    final int dim2 = outputShape.isNotEmpty ? outputShape[outputShape.length - 1] : 5376;
+    final int dim1 =
+        outputShape.length >= 2 ? outputShape[outputShape.length - 2] : 9;
+    final int dim2 =
+        outputShape.isNotEmpty ? outputShape[outputShape.length - 1] : 5376;
 
     // Detect Channels-First ([C, N] where C < N, e.g. [9, 5376]) vs Channels-Last ([N, C])
     final bool isChannelsFirst = dim1 < dim2;
@@ -454,10 +332,18 @@ class TfliteEngine {
     final int numClasses = (numChannels - 4).clamp(1, 80);
 
     for (int i = 0; i < numPredictions; i++) {
-      final double cx = isChannelsFirst ? outputBuffer[0 * numPredictions + i] : outputBuffer[i * numChannels + 0];
-      final double cy = isChannelsFirst ? outputBuffer[1 * numPredictions + i] : outputBuffer[i * numChannels + 1];
-      final double w = isChannelsFirst ? outputBuffer[2 * numPredictions + i] : outputBuffer[i * numChannels + 2];
-      final double h = isChannelsFirst ? outputBuffer[3 * numPredictions + i] : outputBuffer[i * numChannels + 3];
+      final double cx = isChannelsFirst
+          ? outputBuffer[0 * numPredictions + i]
+          : outputBuffer[i * numChannels + 0];
+      final double cy = isChannelsFirst
+          ? outputBuffer[1 * numPredictions + i]
+          : outputBuffer[i * numChannels + 1];
+      final double w = isChannelsFirst
+          ? outputBuffer[2 * numPredictions + i]
+          : outputBuffer[i * numChannels + 2];
+      final double h = isChannelsFirst
+          ? outputBuffer[3 * numPredictions + i]
+          : outputBuffer[i * numChannels + 3];
 
       // Handle both normalized (0.0..1.0) and pixel-space (0.0..512.0 or 0.0..640.0) coordinates
       final double normCx = cx > 1.5 ? (cx / _modelInputW.toDouble()) : cx;
@@ -494,7 +380,9 @@ class TfliteEngine {
         final double right = (normCx + (normW / 2.0)).clamp(0.0, 1.0);
         final double bottom = (normCy + (normH / 2.0)).clamp(0.0, 1.0);
 
-        final className = bestClassId < _labels.length ? _labels[bestClassId] : 'Defect #$bestClassId';
+        final className = bestClassId < _labels.length
+            ? _labels[bestClassId]
+            : 'Defect #$bestClassId';
 
         candidates.add(
           DetectionResult(
@@ -519,6 +407,7 @@ class TfliteEngine {
   void dispose() {
     _interpreter?.close();
     _interpreter = null;
+    usingBackup = false;
     _isInitialized = false;
   }
 }
