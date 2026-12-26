@@ -12,6 +12,14 @@ import 'package:road_guard_mobile/features/detection/presentation/bloc/detection
 import 'package:road_guard_mobile/features/history/data/repositories/hazard_repository.dart';
 import 'package:road_guard_mobile/features/telemetry/services/gps_service.dart';
 
+// Frame scheduling is independent of native TFLite availability on the host.
+class _ReadyEngine extends TfliteEngine {
+  @override
+  Future<void> initialize() async {}
+  @override
+  bool get isInitialized => true;
+}
+
 class _FakeImageFormat extends Fake implements ImageFormat {
   @override
   final ImageFormatGroup group;
@@ -62,7 +70,9 @@ void main() {
   });
 
   group('VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience', () {
-    test('ImageProcessor cameraImageToFloat32Array handles Samsung truncated semi-planar UV buffers without RangeError', () {
+    test(
+        'ImageProcessor cameraImageToFloat32Array handles Samsung truncated semi-planar UV buffers without RangeError',
+        () {
       const int w = 1280;
       const int h = 720;
       final int ySize = w * h;
@@ -119,18 +129,26 @@ void main() {
       }, returnsNormally);
     });
 
-    test('model_manifest.json declares genuine RDD2022 4-class taxonomy and LiteRT shapes', () {
+    test(
+        'model_manifest.json declares genuine RDD2022 4-class taxonomy and LiteRT shapes',
+        () {
       final manifestFile = File('assets/models/model_manifest.json');
       expect(manifestFile.existsSync(), isTrue);
 
-      final manifestJson = jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
+      final manifestJson =
+          jsonDecode(manifestFile.readAsStringSync()) as Map<String, dynamic>;
       expect(manifestJson['version'], equals('2.2.0'));
       expect(manifestJson['classes'], equals(['D00', 'D10', 'D20', 'D40']));
       expect(manifestJson['output_shape'], equals([1, 8, 8400]));
-      expect(manifestJson['tflite_sha256'], equals('c9e96a6c569aa28116ebd639bd7aa2d21f7239d84e74a717e3a0c08996a23595'));
+      expect(
+          manifestJson['tflite_sha256'],
+          equals(
+              'c9e96a6c569aa28116ebd639bd7aa2d21f7239d84e74a717e3a0c08996a23595'));
     });
 
-    test('DetectionState copyWith handles frameCount and lastPipelineError diagnostics', () {
+    test(
+        'DetectionState copyWith handles frameCount and lastPipelineError diagnostics',
+        () {
       final initial = DetectionState.initial();
       expect(initial.frameCount, equals(0));
       expect(initial.lastPipelineError, isNull);
@@ -141,17 +159,20 @@ void main() {
         lastPipelineError: () => 'RangeError: Index out of range',
       );
       expect(updated.frameCount, equals(42));
-      expect(updated.lastPipelineError, equals('RangeError: Index out of range'));
+      expect(
+          updated.lastPipelineError, equals('RangeError: Index out of range'));
 
       final cleared = updated.copyWith(lastPipelineError: () => null);
       expect(cleared.lastPipelineError, isNull);
     });
 
-    test('DetectionBloc initializes properly and processes camera frame with ticking FPS and frameCount', () async {
+    test(
+        'DetectionBloc initializes properly and processes camera frame with ticking FPS and frameCount',
+        () async {
       final initial = DetectionState.initial();
       expect(initial.isStreaming, isTrue);
 
-      final tflite = TfliteEngine();
+      final tflite = _ReadyEngine();
       final gps = GpsService();
       final repo = HazardRepository();
       final bloc = DetectionBloc(
@@ -172,7 +193,10 @@ void main() {
         height: h,
         format: _FakeImageFormat(ImageFormatGroup.yuv420, raw: 17),
         planes: [
-          _FakePlane(bytes: Uint8List(w * h * 3 ~/ 2), bytesPerRow: w, bytesPerPixel: 1),
+          _FakePlane(
+              bytes: Uint8List(w * h * 3 ~/ 2),
+              bytesPerRow: w,
+              bytesPerPixel: 1),
         ],
       );
 

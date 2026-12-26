@@ -3,8 +3,8 @@ import 'dart:math';
 /// State of the surrounding driving environment.
 enum SceneState {
   checking, // Initializing / calibrating
-  road,     // Verified navigable road scene
-  nonRoad,  // Off-road / indoor (wall, floor, ceiling, furniture)
+  road, // Verified navigable road scene
+  nonRoad, // Off-road / indoor (wall, floor, ceiling, furniture)
   uncertain // Ambiguous / transition state (hysteresis hold)
 }
 
@@ -46,7 +46,8 @@ class SceneClassifier {
     _frameCounter++;
 
     // Periodic execution optimization: reuse last state on intermediate frames
-    if (_frameCounter % periodicInterval != 0 && _currentState != SceneState.checking) {
+    if (_frameCounter % periodicInterval != 0 &&
+        _currentState != SceneState.checking) {
       return {
         'state': _currentState,
         'is_road': isRoad,

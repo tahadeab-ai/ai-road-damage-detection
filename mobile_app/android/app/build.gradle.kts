@@ -6,6 +6,11 @@ plugins {
 }
 
 android {
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     namespace = "ai.velopath.roadguard"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -29,6 +34,8 @@ android {
 
     packaging {
         jniLibs {
+            // Compress native libraries in the distributable APK.
+            useLegacyPackaging = true
             pickFirsts += listOf("**/libvelopath_engine.so", "**/libonnxruntime.so", "**/libtflite_c.so")
             keepDebugSymbols += listOf("**/libvelopath_engine.so")
         }
@@ -58,6 +65,7 @@ android {
 
     buildTypes {
         release {
+            isDebuggable = false
             val releaseConfig = signingConfigs.getByName("release")
             signingConfig = if (releaseConfig.storeFile != null && releaseConfig.storeFile!!.exists()) {
                 releaseConfig
@@ -76,4 +84,13 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Fail closed if a plugin reintroduces proprietary Android services.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        check(requested.group !in setOf("com.google.android.gms", "com.google.mlkit", "com.google.firebase")) {
+            "Disallowed Android dependency: $requested"
+        }
+    }
 }

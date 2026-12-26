@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   // Backgrounds & Surface (Obsidian & Slate Card)
   static const Color background = Color(0xFF0B0F17); // Deep Obsidian
-  static const Color surface = Color(0xFF151C28);    // Slate Card
+  static const Color surface = Color(0xFF151C28); // Slate Card
   static const Color surfaceLight = Color(0xFF1E2838);
   static const Color surfaceGlass = Color(0xCC151C28);
   static const Color border = Color(0xFF263345);
@@ -21,12 +21,12 @@ class AppColors {
 
   // Road Damage Category Accents (RDD2022)
   static const Color d00Longitudinal = Color(0xFFFFB800); // Amber Pulse
-  static const Color d10Transverse = Color(0xFFFFB800);   // Amber Pulse
-  static const Color d20Alligator = Color(0xFFFF6B00);    // Vivid Orange
-  static const Color d40Pothole = Color(0xFFFF1E42);      // Crimson Neon
+  static const Color d10Transverse = Color(0xFFFFB800); // Amber Pulse
+  static const Color d20Alligator = Color(0xFFFF6B00); // Vivid Orange
+  static const Color d40Pothole = Color(0xFFFF1E42); // Crimson Neon
 
   // System & Telemetry Accents
-  static const Color successGps = Color(0xFF10B981);      // Emerald
+  static const Color successGps = Color(0xFF10B981); // Emerald
   static const Color warning = Color(0xFFFFB800);
   static const Color error = Color(0xFFFF1E42);
 
@@ -47,8 +47,12 @@ class AppColors {
       }
     }
     final name = defect.toString().toLowerCase();
-    if (name.contains('longitudinal') || name.contains('d00')) return d00Longitudinal;
-    if (name.contains('transverse') || name.contains('d10')) return d10Transverse;
+    if (name.contains('longitudinal') || name.contains('d00')) {
+      return d00Longitudinal;
+    }
+    if (name.contains('transverse') || name.contains('d10')) {
+      return d10Transverse;
+    }
     if (name.contains('alligator') || name.contains('d20')) return d20Alligator;
     if (name.contains('pothole') || name.contains('d40')) return d40Pothole;
     return d00Longitudinal;

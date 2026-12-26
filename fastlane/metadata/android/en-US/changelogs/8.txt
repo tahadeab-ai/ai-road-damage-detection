@@ -1,0 +1,1 @@
+Improved camera recovery, model status and settings. Added a verified backup model download and removed the Google Play services location dependency.

@@ -116,7 +116,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     final String assetPath = nextMode == 1
         ? 'assets/samples/sample_pothole.jpg'
         : 'assets/samples/sample_cracks.jpg';
-    final String modeLabel = nextMode == 1 ? 'SAMPLE 1: POTHOLE (D40)' : 'SAMPLE 2: CRACKS (D00)';
+    final String modeLabel =
+        nextMode == 1 ? 'SAMPLE 1: POTHOLE (D40)' : 'SAMPLE 2: CRACKS (D00)';
 
     try {
       if (!tfliteEngine.isInitialized) {
@@ -126,10 +127,12 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
       final byteData = await rootBundle.load(assetPath);
       final rawUint8 = byteData.buffer.asUint8List();
 
-      final codec = await ui.instantiateImageCodec(rawUint8, targetWidth: 512, targetHeight: 512);
+      final codec = await ui.instantiateImageCodec(rawUint8,
+          targetWidth: 512, targetHeight: 512);
       final frame = await codec.getNextFrame();
       final image = frame.image;
-      final rgbaByteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final rgbaByteData =
+          await image.toByteData(format: ui.ImageByteFormat.rawRgba);
 
       if (rgbaByteData != null) {
         final rgbaBytes = rgbaByteData.buffer.asUint8List();
@@ -147,8 +150,10 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
         sw.stop();
 
         debugPrint('[SampleTestMode] ========================================');
-        debugPrint('[SampleTestMode] Loaded $modeLabel from $assetPath in ${sw.elapsedMilliseconds}ms');
-        debugPrint('[SampleTestMode] Verified Detections count: ${detections.length}');
+        debugPrint(
+            '[SampleTestMode] Loaded $modeLabel from $assetPath in ${sw.elapsedMilliseconds}ms');
+        debugPrint(
+            '[SampleTestMode] Verified Detections count: ${detections.length}');
         for (final d in detections) {
           debugPrint(
             '[SampleTestMode] >> ${d.className} [Class ${d.classId}] - Conf: ${(d.confidence * 100).toStringAsFixed(1)}% | BBox: [L:${d.normalizedRect.left.toStringAsFixed(3)}, T:${d.normalizedRect.top.toStringAsFixed(3)}, R:${d.normalizedRect.right.toStringAsFixed(3)}, B:${d.normalizedRect.bottom.toStringAsFixed(3)}]',
@@ -158,7 +163,9 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
 
         double maxSev = 0.0;
         for (final d in detections) {
-          final sev = d.classId == 3 ? (7.0 + 3.0 * d.confidence) : (3.0 + 3.0 * d.confidence);
+          final sev = d.classId == 3
+              ? (7.0 + 3.0 * d.confidence)
+              : (3.0 + 3.0 * d.confidence);
           if (sev > maxSev) maxSev = sev;
         }
 
@@ -170,7 +177,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
           inferenceLatencyMs: sw.elapsedMilliseconds,
           maxSeverityScore: maxSev,
           sceneStatusText: '🧪 $modeLabel',
-          criticalHazardAlert: () => detections.isNotEmpty ? detections.first : null,
+          criticalHazardAlert: () =>
+              detections.isNotEmpty ? detections.first : null,
         ));
       }
     } catch (e, st) {
@@ -184,6 +192,7 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
   ) async {
     if (_isInitializing || state.isInitialized) return;
     _isInitializing = true;
+    emit(state.copyWith(lastPipelineError: () => null));
     try {
       // 1. Await ONLY TFLite engine initialization (local asset load, < 50ms)
       await tfliteEngine.initialize();
@@ -210,10 +219,6 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
           add(UpdateTelemetryData(gpsData));
         }
       });
-      unawaited(gpsService.initialize().catchError((e) {
-        debugPrint('[DetectionBloc] GPS init notice: $e');
-      }));
-
       emit(state.copyWith(
         isInitialized: true,
         isStreaming: true,
@@ -230,8 +235,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     } catch (e, st) {
       debugPrint('[DetectionBloc] Initialize error: $e\n$st');
       emit(state.copyWith(
-        isInitialized: true,
-        isStreaming: true,
+        isInitialized: false,
+        isStreaming: false,
         isNativeRustEngine: _rustBridge.isNativeLoaded,
         lastPipelineError: () => 'Init: $e',
       ));
@@ -289,15 +294,19 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     Emitter<DetectionState> emit,
   ) async {
     // Drop frame if sample test mode is active or previous inference is still in-flight
-    if (!state.isStreaming || _isProcessingFrame || state.sampleTestMode != 0) return;
+    if (!state.isStreaming || _isProcessingFrame || state.sampleTestMode != 0) {
+      return;
+    }
 
     _isProcessingFrame = true;
     _rawFrameCounter++;
     final stopwatch = Stopwatch()..start();
     final now = DateTime.now();
-    final double deltaSec = now.difference(_lastFrameTime).inMilliseconds / 1000.0;
+    final double deltaSec =
+        now.difference(_lastFrameTime).inMilliseconds / 1000.0;
     _lastFrameTime = now;
-    final double currentFps = deltaSec > 0.005 ? (1.0 / deltaSec).clamp(1.0, 120.0) : 30.0;
+    final double currentFps =
+        deltaSec > 0.005 ? (1.0 / deltaSec).clamp(1.0, 120.0) : 30.0;
 
     // Immediately emit frame counter before inference so F#1, F#2... ticks guaranteed
     emit(state.copyWith(
@@ -331,7 +340,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
 
       // 3. Road Surface Spectral Gating (Door / Wall / Carpet suppression in DRIVE mode)
       if (state.isRoadGateEnabled && !state.isBenchTestMode) {
-        final isRoad = await tfliteEngine.checkRoadSurfaceInt8(int8Buffer, benchMode: false);
+        final isRoad = await tfliteEngine.checkRoadSurfaceInt8(int8Buffer,
+            benchMode: false);
         if (!isRoad) {
           stopwatch.stop();
           emit(state.copyWith(
@@ -355,7 +365,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
         benchMode: state.isBenchTestMode,
       );
 
-      debugPrint('[DetectionBloc] Frame #$_rawFrameCounter TFLite INT8 done in ${stopwatch.elapsedMilliseconds}ms, detections=${rawDetections.length}');
+      debugPrint(
+          '[DetectionBloc] Frame #$_rawFrameCounter TFLite INT8 done in ${stopwatch.elapsedMilliseconds}ms, detections=${rawDetections.length}');
 
       double maxSeverity = 0.0;
       for (final d in rawDetections) {
@@ -382,7 +393,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
       final double fps = currentFps;
 
       // 3. Temporal Tracking & Coordinate EMA Smoothing
-      final trackedList = _temporalFilter.processFrame(rawDetections, timestamp: now);
+      final trackedList =
+          _temporalFilter.processFrame(rawDetections, timestamp: now);
 
       // 4. Sensory Alert Evaluation
       await _alertManager.evaluateAlerts(
@@ -431,7 +443,8 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
           }
 
           // 100% Guaranteed Evidence snapshot capture from active frame memory
-          final snapshotPath = await SnapshotCaptureService.captureHazardSnapshotFromInt8(
+          final snapshotPath =
+              await SnapshotCaptureService.captureHazardSnapshotFromInt8(
             int8Buffer: int8Buffer,
             detection: det,
           );
@@ -477,7 +490,9 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
       debugPrint('[DetectionBloc] Frame error: $e\n$st');
       stopwatch.stop();
       emit(state.copyWith(
-        inferenceLatencyMs: stopwatch.elapsedMilliseconds > 0 ? stopwatch.elapsedMilliseconds : 16,
+        inferenceLatencyMs: stopwatch.elapsedMilliseconds > 0
+            ? stopwatch.elapsedMilliseconds
+            : 16,
         fps: double.parse(currentFps.toStringAsFixed(1)),
         isNativeRustEngine: _rustBridge.isNativeLoaded,
         frameCount: _rawFrameCounter,

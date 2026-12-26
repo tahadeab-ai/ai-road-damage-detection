@@ -13,7 +13,8 @@ class ImageProcessor {
   /// Fast single-pass zero-allocation converter from CameraImage (YUV420 or BGRA8888)
   /// directly into target [1, 512, 512, 3] Int8 tensor using pure integer arithmetic.
   /// (r_0_255 - 128).clamp(-128, 127).
-  static void cameraImageToInt8Tensor512(CameraImage image, Int8List outBuffer) {
+  static void cameraImageToInt8Tensor512(
+      CameraImage image, Int8List outBuffer) {
     final int srcWidth = image.width;
     final int srcHeight = image.height;
     if (srcWidth <= 0 || srcHeight <= 0 || image.planes.isEmpty) return;
@@ -85,15 +86,20 @@ class ImageProcessor {
             final int safeVIndex = uvIndex.clamp(0, vLen - 1);
 
             final int yVal = yBytes[yIndex];
-            final int uVal = (uLen > 0 && uvIndex < uLen && uvIndex >= 0) ? uBytes[safeUIndex] : 128;
-            final int vVal = (vLen > 0 && uvIndex < vLen && uvIndex >= 0) ? vBytes[safeVIndex] : 128;
+            final int uVal = (uLen > 0 && uvIndex < uLen && uvIndex >= 0)
+                ? uBytes[safeUIndex]
+                : 128;
+            final int vVal = (vLen > 0 && uvIndex < vLen && uvIndex >= 0)
+                ? vBytes[safeVIndex]
+                : 128;
 
             final int c = yVal - 16;
             final int d = uVal - 128;
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = destRowOffset + x * 3;
@@ -121,7 +127,8 @@ class ImageProcessor {
             final int uvX = srcX >> 1;
 
             final int yIndex = (yRowOffset + srcX).clamp(0, yLen - 1);
-            final int uvIndex = (uvRowOffset + uvX * 2).clamp(0, uvLen > 1 ? uvLen - 2 : 0);
+            final int uvIndex =
+                (uvRowOffset + uvX * 2).clamp(0, uvLen > 1 ? uvLen - 2 : 0);
 
             final int yVal = yBytes[yIndex];
             final int uVal = uvLen > 1 ? uvBytes[uvIndex] : 128;
@@ -132,7 +139,8 @@ class ImageProcessor {
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = destRowOffset + x * 3;
@@ -155,7 +163,8 @@ class ImageProcessor {
             final int uvX = srcX >> 1;
 
             final int yIndex = (yRowOffset + srcX).clamp(0, yLen - 1);
-            final int uvIndex = (uvStart + uvY * srcWidth + (uvX & ~1)).clamp(0, yLen > 1 ? yLen - 2 : 0);
+            final int uvIndex = (uvStart + uvY * srcWidth + (uvX & ~1))
+                .clamp(0, yLen > 1 ? yLen - 2 : 0);
 
             final int yVal = yBytes[yIndex];
             final int vVal = yLen > 1 ? yBytes[uvIndex] : 128;
@@ -166,7 +175,8 @@ class ImageProcessor {
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = destRowOffset + x * 3;
@@ -204,7 +214,8 @@ class ImageProcessor {
 
     if (samples == 0) return false;
     final double meanLum = sumLum / samples.toDouble();
-    final double variance = (sumLumSq / samples.toDouble()) - (meanLum * meanLum);
+    final double variance =
+        (sumLumSq / samples.toDouble()) - (meanLum * meanLum);
 
     // Occlusion: very dark (meanLum < 16, i.e. ~0.06 of 255) or uniform flat blur (variance < 52 && meanLum < 102)
     return meanLum < 16.0 || (variance < 52.0 && meanLum < 102.0);
@@ -213,7 +224,10 @@ class ImageProcessor {
   /// Converts RGBA bytes [512x512] directly to [1, 512, 512, 3] Int8 buffer.
   static void rgbaToInt8Tensor512(Uint8List rgbaBytes, Int8List outBuffer) {
     final int totalPixels = tensorWidth512 * tensorHeight512;
-    if (rgbaBytes.length < totalPixels * 4 || outBuffer.length < totalPixels * 3) return;
+    if (rgbaBytes.length < totalPixels * 4 ||
+        outBuffer.length < totalPixels * 3) {
+      return;
+    }
 
     int srcIdx = 0;
     int dstIdx = 0;
@@ -232,8 +246,9 @@ class ImageProcessor {
   /// Converts a CameraImage (YUV420 or BGRA8888) into a normalized Float32List [1, 640, 640, 3].
   /// Fully hardened against Samsung semi-planar UV buffer bounds and single/multi-plane quirks.
   static Float32List cameraImageToFloat32Array(CameraImage image) {
-    final Float32List float32Buffer = Float32List(inputWidth * inputHeight * channels);
-    
+    final Float32List float32Buffer =
+        Float32List(inputWidth * inputHeight * channels);
+
     final int srcWidth = image.width;
     final int srcHeight = image.height;
     if (srcWidth <= 0 || srcHeight <= 0 || image.planes.isEmpty) {
@@ -307,8 +322,12 @@ class ImageProcessor {
             final int safeVIndex = uvIndex.clamp(0, vLen - 1);
 
             final int yVal = yBytes[yIndex];
-            final int uVal = (uLen > 0 && uvIndex < uLen && uvIndex >= 0) ? uBytes[safeUIndex] : 128;
-            final int vVal = (vLen > 0 && uvIndex < vLen && uvIndex >= 0) ? vBytes[safeVIndex] : 128;
+            final int uVal = (uLen > 0 && uvIndex < uLen && uvIndex >= 0)
+                ? uBytes[safeUIndex]
+                : 128;
+            final int vVal = (vLen > 0 && uvIndex < vLen && uvIndex >= 0)
+                ? vBytes[safeVIndex]
+                : 128;
 
             // ITU-R BT.601 color conversion
             final int c = yVal - 16;
@@ -316,7 +335,8 @@ class ImageProcessor {
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = (y * inputWidth + x) * 3;
@@ -341,7 +361,8 @@ class ImageProcessor {
             final int uvX = srcX >> 1;
 
             final int yIndex = (srcY * yRowStride + srcX).clamp(0, yLen - 1);
-            final int uvIndex = (uvY * uvRowStride + uvX * 2).clamp(0, uvLen > 1 ? uvLen - 2 : 0);
+            final int uvIndex = (uvY * uvRowStride + uvX * 2)
+                .clamp(0, uvLen > 1 ? uvLen - 2 : 0);
 
             final int yVal = yBytes[yIndex];
             final int uVal = uvLen > 1 ? uvBytes[uvIndex] : 128;
@@ -352,7 +373,8 @@ class ImageProcessor {
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = (y * inputWidth + x) * 3;
@@ -373,7 +395,8 @@ class ImageProcessor {
             final int uvX = srcX >> 1;
 
             final int yIndex = (srcY * yRowStride + srcX).clamp(0, yLen - 1);
-            final int uvIndex = (uvStart + uvY * srcWidth + (uvX & ~1)).clamp(0, yLen > 1 ? yLen - 2 : 0);
+            final int uvIndex = (uvStart + uvY * srcWidth + (uvX & ~1))
+                .clamp(0, yLen > 1 ? yLen - 2 : 0);
 
             final int yVal = yBytes[yIndex];
             final int vVal = yLen > 1 ? yBytes[uvIndex] : 128;
@@ -384,7 +407,8 @@ class ImageProcessor {
             final int e = vVal - 128;
 
             final int r = ((298 * c + 409 * e + 128) >> 8).clamp(0, 255);
-            final int g = ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
+            final int g =
+                ((298 * c - 100 * d - 208 * e + 128) >> 8).clamp(0, 255);
             final int b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255);
 
             final int destIndex = (y * inputWidth + x) * 3;

@@ -78,7 +78,9 @@ class HazardEvent {
     final rawBbox = map['bbox'];
     List<double> parsedBbox;
     if (rawBbox is String) {
-      parsedBbox = (jsonDecode(rawBbox) as List).map((e) => (e as num).toDouble()).toList();
+      parsedBbox = (jsonDecode(rawBbox) as List)
+          .map((e) => (e as num).toDouble())
+          .toList();
     } else if (rawBbox is List) {
       parsedBbox = rawBbox.map((e) => (e as num).toDouble()).toList();
     } else {
@@ -89,7 +91,9 @@ class HazardEvent {
       incidentId: map['incident_id'] as String,
       trackId: map['track_id'] as int,
       classId: map['class_id'] as int,
-      className: map['class_name'] as String? ?? classNames[map['class_id'] as int] ?? 'unknown',
+      className: map['class_name'] as String? ??
+          classNames[map['class_id'] as int] ??
+          'unknown',
       confidence: (map['confidence'] as num).toDouble(),
       bbox: parsedBbox,
       timestamp: DateTime.parse(map['timestamp'] as String),

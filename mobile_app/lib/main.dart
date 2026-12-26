@@ -13,8 +13,6 @@ import 'features/history/data/repositories/hazard_repository.dart';
 import 'features/telemetry/services/gps_service.dart';
 
 void main() {
-  // ignore: avoid_print
-  debugPrint = (String? message, {int? wrapWidth}) => print(message);
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
@@ -39,17 +37,24 @@ void main() {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 56),
+                    const Icon(Icons.warning_amber_rounded,
+                        color: AppColors.error, size: 56),
                     const SizedBox(height: 16),
                     const Text(
-                      'VeloPath AI Diagnostic Halt',
-                      style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                      'VeloPath could not display this screen',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      details.exceptionAsString(),
+                      'Restart the app while parked. If the problem continues, report it on GitHub.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12, fontFamily: 'monospace'),
+                      style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontFamily: 'monospace'),
                     ),
                   ],
                 ),
@@ -120,7 +125,9 @@ class VeloPathMobileApp extends StatelessWidget {
       child: MaterialApp(
         title: 'VeloPath AI',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
+        theme: ThemeData(
+            useMaterial3: true, colorSchemeSeed: const Color(0xff006b75)),
+        darkTheme: AppTheme.darkTheme,
         home: const DrivingDetectorScreen(),
       ),
     );

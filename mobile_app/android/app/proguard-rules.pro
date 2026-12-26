@@ -12,9 +12,8 @@
 -keep class org.tensorflow.lite.** { *; }
 -keep class com.tflite.** { *; }
 
-# Camera, Hardware, Audio & Geolocator Plugins
+# Camera, Hardware, Audio Plugins
 -keep class io.flutter.plugins.camera.** { *; }
--keep class com.baseflow.geolocator.** { *; }
 -keep class xyz.luan.audioplayers.** { *; }
 
 # Hive & Persistence serialization

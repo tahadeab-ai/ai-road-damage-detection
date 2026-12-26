@@ -4,7 +4,8 @@ import 'package:road_guard_mobile/features/hazard_detection/scene_classifier.dar
 void main() {
   group('Flutter SceneClassifier Unit Tests', () {
     test('Identifies road scene after consecutive consistent frames', () {
-      final classifier = SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
+      final classifier =
+          SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
 
       for (int i = 0; i < 3; i++) {
         classifier.evaluateFrame(mockRoadProb: 0.90);
@@ -15,8 +16,10 @@ void main() {
       expect(classifier.shouldRunDamageDetection, isTrue);
     });
 
-    test('Single outlier frame does not flip state (hysteresis anti-jitter)', () {
-      final classifier = SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
+    test('Single outlier frame does not flip state (hysteresis anti-jitter)',
+        () {
+      final classifier =
+          SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
 
       // Establish ROAD state
       for (int i = 0; i < 3; i++) {
@@ -30,8 +33,11 @@ void main() {
       expect(classifier.isRoad, isTrue);
     });
 
-    test('Persistent non-road frames transition state and disable damage detection', () {
-      final classifier = SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
+    test(
+        'Persistent non-road frames transition state and disable damage detection',
+        () {
+      final classifier =
+          SceneClassifier(periodicInterval: 1, hysteresisFrames: 3);
 
       // 3 consecutive non-road frames (e.g. phone facing room ceiling or floor)
       for (int i = 0; i < 3; i++) {
@@ -44,7 +50,8 @@ void main() {
     });
 
     test('Periodic interval skips 4 out of 5 inference passes', () {
-      final classifier = SceneClassifier(periodicInterval: 5, hysteresisFrames: 1);
+      final classifier =
+          SceneClassifier(periodicInterval: 5, hysteresisFrames: 1);
 
       // Frame 1 -> runs
       final r1 = classifier.evaluateFrame(mockRoadProb: 0.90);

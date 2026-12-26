@@ -65,7 +65,8 @@ void main() {
       );
 
       final row = hazard.toCsvRow();
-      expect(row, contains('hz_102,"Alligator Crack",2,0.78,28.6139,77.209,35.0'));
+      expect(
+          row, contains('hz_102,"Alligator Crack",2,0.78,28.6139,77.209,35.0'));
     });
   });
 }
