@@ -30,6 +30,14 @@ android {
         targetSdk = 34
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Flutter 3.29 selects engine binaries but dependency AARs can still
+        // advertise unsupported ABIs. Let Flutter manage split APKs itself.
+        if (project.findProperty("target-platform") == "android-arm64" &&
+            project.findProperty("split-per-abi") != "true"
+        ) {
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 
     packaging {

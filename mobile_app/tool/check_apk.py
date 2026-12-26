@@ -28,6 +28,10 @@ def check(apk):
         if f"android.permission.{permission}" in manifest:
             errors.append(f"Unexpected permission {permission}")
     with ZipFile(apk) as archive:
+        abis = {name.split("/")[1] for name in archive.namelist()
+                if name.startswith("lib/") and name.endswith(".so")}
+        if abis != {"arm64-v8a"}:
+            errors.append(f"Expected only ARM64 native libraries, got {sorted(abis)}")
         for name in archive.namelist():
             if not re.fullmatch(r"classes\d*\.dex", name):
                 continue
