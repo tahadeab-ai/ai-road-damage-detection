@@ -97,14 +97,16 @@ class BBoxOverlayPainter extends CustomPainter {
         stops: const [0.0, 0.2, 0.5, 0.8, 1.0],
       ).createShader(Rect.fromLTWH(0, scanY - 2, size.width, 4))
       ..strokeWidth = 2.0;
-    canvas.drawLine(Offset(size.width * 0.1, scanY), Offset(size.width * 0.9, scanY), scanLaserPaint);
+    canvas.drawLine(Offset(size.width * 0.1, scanY),
+        Offset(size.width * 0.9, scanY), scanLaserPaint);
 
     // Perspective guidance ticks
     final tickPaint = Paint()
       ..color = AppColors.laserCyan.withValues(alpha: 0.5)
       ..strokeWidth = 2.0;
     canvas.drawLine(Offset(16, roiY - 6), Offset(16, roiY + 6), tickPaint);
-    canvas.drawLine(Offset(size.width - 16, roiY - 6), Offset(size.width - 16, roiY + 6), tickPaint);
+    canvas.drawLine(Offset(size.width - 16, roiY - 6),
+        Offset(size.width - 16, roiY + 6), tickPaint);
   }
 
   void _drawRoadNotDetectedWatermark(Canvas canvas, Size size) {
@@ -121,13 +123,16 @@ class BBoxOverlayPainter extends CustomPainter {
       height: pillH,
     );
 
-    canvas.drawRRect(RRect.fromRectAndRadius(pillRect, const Radius.circular(18)), bgPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(pillRect, const Radius.circular(18)), bgPaint);
 
     final borderPaint = Paint()
       ..color = AppColors.warning.withValues(alpha: 0.60)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
-    canvas.drawRRect(RRect.fromRectAndRadius(pillRect, const Radius.circular(18)), borderPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(pillRect, const Radius.circular(18)),
+        borderPaint);
 
     final textSpan = TextSpan(
       text: '🚫 ${AppStrings.sceneRoadNotDetected}',
@@ -169,17 +174,25 @@ class BBoxOverlayPainter extends CustomPainter {
       final double cornerLen = min(14.0, min(rect.width, rect.height) / 4.0);
 
       // Top-Left
-      canvas.drawLine(Offset(rect.left, rect.top + cornerLen), Offset(rect.left, rect.top), faintBracketPaint);
-      canvas.drawLine(Offset(rect.left, rect.top), Offset(rect.left + cornerLen, rect.top), faintBracketPaint);
+      canvas.drawLine(Offset(rect.left, rect.top + cornerLen),
+          Offset(rect.left, rect.top), faintBracketPaint);
+      canvas.drawLine(Offset(rect.left, rect.top),
+          Offset(rect.left + cornerLen, rect.top), faintBracketPaint);
       // Top-Right
-      canvas.drawLine(Offset(rect.right - cornerLen, rect.top), Offset(rect.right, rect.top), faintBracketPaint);
-      canvas.drawLine(Offset(rect.right, rect.top), Offset(rect.right, rect.top + cornerLen), faintBracketPaint);
+      canvas.drawLine(Offset(rect.right - cornerLen, rect.top),
+          Offset(rect.right, rect.top), faintBracketPaint);
+      canvas.drawLine(Offset(rect.right, rect.top),
+          Offset(rect.right, rect.top + cornerLen), faintBracketPaint);
       // Bottom-Left
-      canvas.drawLine(Offset(rect.left, rect.bottom - cornerLen), Offset(rect.left, rect.bottom), faintBracketPaint);
-      canvas.drawLine(Offset(rect.left, rect.bottom), Offset(rect.left + cornerLen, rect.bottom), faintBracketPaint);
+      canvas.drawLine(Offset(rect.left, rect.bottom - cornerLen),
+          Offset(rect.left, rect.bottom), faintBracketPaint);
+      canvas.drawLine(Offset(rect.left, rect.bottom),
+          Offset(rect.left + cornerLen, rect.bottom), faintBracketPaint);
       // Bottom-Right
-      canvas.drawLine(Offset(rect.right - cornerLen, rect.bottom), Offset(rect.right, rect.bottom), faintBracketPaint);
-      canvas.drawLine(Offset(rect.right, rect.bottom), Offset(rect.right, rect.bottom - cornerLen), faintBracketPaint);
+      canvas.drawLine(Offset(rect.right - cornerLen, rect.bottom),
+          Offset(rect.right, rect.bottom), faintBracketPaint);
+      canvas.drawLine(Offset(rect.right, rect.bottom),
+          Offset(rect.right, rect.bottom - cornerLen), faintBracketPaint);
       return;
     }
 
@@ -188,14 +201,16 @@ class BBoxOverlayPainter extends CustomPainter {
     final fillPaint = Paint()
       ..color = defectColor.withValues(alpha: 0.12 * alphaFactor)
       ..style = PaintingStyle.fill;
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), fillPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(8)), fillPaint);
 
     // 2. Subtle border
     final borderPaint = Paint()
       ..color = defectColor.withValues(alpha: 0.50 * alphaFactor)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), borderPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(8)), borderPaint);
 
     // 3. Precision Corner Brackets
     final cornerPaint = Paint()
@@ -207,17 +222,25 @@ class BBoxOverlayPainter extends CustomPainter {
     final double cornerLen = min(20.0, min(rect.width, rect.height) / 4.0);
 
     // Top-Left
-    canvas.drawLine(Offset(rect.left, rect.top + cornerLen), Offset(rect.left, rect.top), cornerPaint);
-    canvas.drawLine(Offset(rect.left, rect.top), Offset(rect.left + cornerLen, rect.top), cornerPaint);
+    canvas.drawLine(Offset(rect.left, rect.top + cornerLen),
+        Offset(rect.left, rect.top), cornerPaint);
+    canvas.drawLine(Offset(rect.left, rect.top),
+        Offset(rect.left + cornerLen, rect.top), cornerPaint);
     // Top-Right
-    canvas.drawLine(Offset(rect.right - cornerLen, rect.top), Offset(rect.right, rect.top), cornerPaint);
-    canvas.drawLine(Offset(rect.right, rect.top), Offset(rect.right, rect.top + cornerLen), cornerPaint);
+    canvas.drawLine(Offset(rect.right - cornerLen, rect.top),
+        Offset(rect.right, rect.top), cornerPaint);
+    canvas.drawLine(Offset(rect.right, rect.top),
+        Offset(rect.right, rect.top + cornerLen), cornerPaint);
     // Bottom-Left
-    canvas.drawLine(Offset(rect.left, rect.bottom - cornerLen), Offset(rect.left, rect.bottom), cornerPaint);
-    canvas.drawLine(Offset(rect.left, rect.bottom), Offset(rect.left + cornerLen, rect.bottom), cornerPaint);
+    canvas.drawLine(Offset(rect.left, rect.bottom - cornerLen),
+        Offset(rect.left, rect.bottom), cornerPaint);
+    canvas.drawLine(Offset(rect.left, rect.bottom),
+        Offset(rect.left + cornerLen, rect.bottom), cornerPaint);
     // Bottom-Right
-    canvas.drawLine(Offset(rect.right - cornerLen, rect.bottom), Offset(rect.right, rect.bottom), cornerPaint);
-    canvas.drawLine(Offset(rect.right, rect.bottom), Offset(rect.right, rect.bottom - cornerLen), cornerPaint);
+    canvas.drawLine(Offset(rect.right - cornerLen, rect.bottom),
+        Offset(rect.right, rect.bottom), cornerPaint);
+    canvas.drawLine(Offset(rect.right, rect.bottom),
+        Offset(rect.right, rect.bottom - cornerLen), cornerPaint);
 
     // 4. Critical Pulsing Halo Indicator for confirmed Potholes (D40)
     if (track.classId == 3) {
@@ -236,11 +259,20 @@ class BBoxOverlayPainter extends CustomPainter {
     }
 
     // 5. Draw Localized Cyber HUD Badge Tag with Class Code, Track ID, Metric Sizing, Confidence, & Severity
-    final String classCode = track.classId == 3 ? '[D40]' : (track.classId == 2 ? '[D20]' : (track.classId == 1 ? '[D10]' : '[D00]'));
-    final double severity = (track.classId == 3 ? 9.0 : (track.classId == 2 ? 7.0 : (track.classId == 1 ? 4.5 : 3.5))) * track.confidence;
+    final String classCode = track.classId == 3
+        ? '[D40]'
+        : (track.classId == 2
+            ? '[D20]'
+            : (track.classId == 1 ? '[D10]' : '[D00]'));
+    final double severity = (track.classId == 3
+            ? 9.0
+            : (track.classId == 2 ? 7.0 : (track.classId == 1 ? 4.5 : 3.5))) *
+        track.confidence;
     final String badgeText = AppStrings.getDefectName(track.classId);
-    final double estWidthCm = (track.smoothedRect.width * 250.0).clamp(5.0, 300.0);
-    final String labelText = '$classCode $badgeText ${(track.confidence * 100).toInt()}% • ~${estWidthCm.toInt()}cm • SEV ${severity.toStringAsFixed(1)}';
+    final double estWidthCm =
+        (track.smoothedRect.width * 250.0).clamp(5.0, 300.0);
+    final String labelText =
+        '$classCode $badgeText ${(track.confidence * 100).toInt()}% • ~${estWidthCm.toInt()}cm • SEV ${severity.toStringAsFixed(1)}';
     _drawBadge(
       canvas,
       labelText,
@@ -257,12 +289,20 @@ class BBoxOverlayPainter extends CustomPainter {
       ..color = defectColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(8)), borderPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(8)), borderPaint);
 
-    final String classCode = det.classId == 3 ? '[D40]' : (det.classId == 2 ? '[D20]' : (det.classId == 1 ? '[D10]' : '[D00]'));
-    final double severity = (det.classId == 3 ? 9.0 : (det.classId == 2 ? 7.0 : (det.classId == 1 ? 4.5 : 3.5))) * det.confidence;
-    final double estWidthCm = (det.normalizedRect.width * 250.0).clamp(5.0, 300.0);
-    final String labelText = '$classCode ${AppStrings.getDefectName(det.classId)} ${(det.confidence * 100).toInt()}% • ~${estWidthCm.toInt()}cm • SEV ${severity.toStringAsFixed(1)}';
+    final String classCode = det.classId == 3
+        ? '[D40]'
+        : (det.classId == 2 ? '[D20]' : (det.classId == 1 ? '[D10]' : '[D00]'));
+    final double severity = (det.classId == 3
+            ? 9.0
+            : (det.classId == 2 ? 7.0 : (det.classId == 1 ? 4.5 : 3.5))) *
+        det.confidence;
+    final double estWidthCm =
+        (det.normalizedRect.width * 250.0).clamp(5.0, 300.0);
+    final String labelText =
+        '$classCode ${AppStrings.getDefectName(det.classId)} ${(det.confidence * 100).toInt()}% • ~${estWidthCm.toInt()}cm • SEV ${severity.toStringAsFixed(1)}';
     _drawBadge(canvas, labelText, rect.topLeft, defectColor);
   }
 
@@ -330,13 +370,16 @@ class BBoxOverlayPainter extends CustomPainter {
     final badgeWidth = textPainter.width + 12.0;
     final badgeRect = Rect.fromLTWH(
       position.dx,
-      position.dy - badgeHeight - 4.0 >= 0 ? position.dy - badgeHeight - 4.0 : position.dy + 4.0,
+      position.dy - badgeHeight - 4.0 >= 0
+          ? position.dy - badgeHeight - 4.0
+          : position.dy + 4.0,
       badgeWidth,
       badgeHeight,
     );
 
     final bgPaint = Paint()..color = color;
-    canvas.drawRRect(RRect.fromRectAndRadius(badgeRect, const Radius.circular(5)), bgPaint);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(badgeRect, const Radius.circular(5)), bgPaint);
 
     textPainter.paint(
       canvas,

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:geolocator_apple/geolocator_apple.dart';
 
 class GpsData {
   final double latitude;
@@ -29,7 +31,7 @@ class GpsData {
 
 /// Service managing device GNSS/GPS positioning and street reverse geocoding.
 class GpsService {
-  StreamSubscription<Position>? _positionSubscription;
+  StreamSubscription<Position?>? _positionSubscription;
   final _gpsDataController = StreamController<GpsData>.broadcast();
 
   Stream<GpsData> get gpsStream => _gpsDataController.stream;
@@ -39,65 +41,41 @@ class GpsService {
   DateTime _lastGeocodingTime = DateTime.fromMillisecondsSinceEpoch(0);
   String _cachedAddress = 'Locating Roadway...';
 
-  /// Initializes location stream with non-blocking foreground permissions check and fast fallback.
+  Stream<Position?> _positions() {
+    if (Platform.isIOS || Platform.isMacOS) {
+      return GeolocatorApple().getPositionStream(
+          locationSettings: const LocationSettings(distanceFilter: 5));
+    }
+    return const EventChannel('velopath/location')
+        .receiveBroadcastStream()
+        .map((event) {
+      if (event == null) return null;
+      final values = (event as List).cast<double>();
+      return Position(
+          latitude: values[0],
+          longitude: values[1],
+          speed: values[2],
+          timestamp: DateTime.now(),
+          accuracy: 0,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speedAccuracy: 0);
+    });
+  }
+
   Future<void> initialize() async {
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled().timeout(
-        const Duration(seconds: 2),
-        onTimeout: () => false,
-      );
-      if (!serviceEnabled) {
-        _updateGpsData(GpsData.empty);
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission().timeout(
-        const Duration(seconds: 1),
-        onTimeout: () => LocationPermission.denied,
-      );
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission().timeout(
-          const Duration(seconds: 2),
-          onTimeout: () => LocationPermission.denied,
-        );
-        if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-          _updateGpsData(GpsData.empty);
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        _updateGpsData(GpsData.empty);
-        return;
-      }
-
-      // Fast check for last known cached position without waiting for satellite lock
-      try {
-        final lastPos = await Geolocator.getLastKnownPosition().timeout(
-          const Duration(seconds: 1),
-          onTimeout: () => null,
-        );
-        if (lastPos != null) {
-          _updateGpsData(GpsData(
-            latitude: lastPos.latitude,
-            longitude: lastPos.longitude,
-            speedKmh: lastPos.speed > 0 ? (lastPos.speed * 3.6) : 0.0,
-            address: '${lastPos.latitude.toStringAsFixed(4)}°N, ${lastPos.longitude.toStringAsFixed(4)}°E',
-            isGpsLocked: true,
-          ));
-        }
-      } catch (_) {}
-
-      // Subscribe to position updates
-      const locationSettings = LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 5, // update every 5 meters
-      );
-
-      _positionSubscription = Geolocator.getPositionStream(locationSettings: locationSettings).listen(
-        (Position position) async {
+      _positionSubscription ??= _positions().listen(
+        (position) async {
+          if (position == null) {
+            _updateGpsData(GpsData.empty);
+            return;
+          }
           final speedKmh = position.speed > 0 ? (position.speed * 3.6) : 0.0;
-          final address = await _reverseGeocode(position.latitude, position.longitude);
+          final address =
+              await _reverseGeocode(position.latitude, position.longitude);
 
           final data = GpsData(
             latitude: position.latitude,
@@ -142,7 +120,8 @@ class GpsService {
       }
     } catch (_) {
       // In case offline, retain coordinate summary
-      _cachedAddress = '${lat.toStringAsFixed(4)}°N, ${lng.toStringAsFixed(4)}°E';
+      _cachedAddress =
+          '${lat.toStringAsFixed(4)}°N, ${lng.toStringAsFixed(4)}°E';
     }
     return _cachedAddress;
   }

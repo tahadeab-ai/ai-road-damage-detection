@@ -17,7 +17,8 @@ class InferenceEngine {
     this.confidenceThreshold = 0.45,
     this.iouThreshold = 0.50,
   })  : tracker = tracker ?? HazardTracker(),
-        surfaceFilter = surfaceFilter ?? RoadSurfaceContextFilter(enabled: isFilterEnabled);
+        surfaceFilter =
+            surfaceFilter ?? RoadSurfaceContextFilter(enabled: isFilterEnabled);
 
   void setFilterEnabled(bool enabled) {
     isFilterEnabled = enabled;
@@ -87,7 +88,8 @@ class InferenceEngine {
     List<Map<String, dynamic>> detections,
     double iouThreshold,
   ) {
-    detections.sort((a, b) => (b['confidence'] as double).compareTo(a['confidence'] as double));
+    detections.sort((a, b) =>
+        (b['confidence'] as double).compareTo(a['confidence'] as double));
 
     final List<Map<String, dynamic>> retained = [];
     final List<bool> suppressed = List<bool>.filled(detections.length, false);
@@ -159,8 +161,10 @@ class InferenceEngine {
       timestampSeconds: timestamp,
     );
 
-    final List<Map<String, dynamic>> activeTracks = trackingResult['hud_alerts'] ?? [];
-    final List<Map<String, dynamic>> newlyLogged = trackingResult['logged_incidents'] ?? [];
+    final List<Map<String, dynamic>> activeTracks =
+        trackingResult['hud_alerts'] ?? [];
+    final List<Map<String, dynamic>> newlyLogged =
+        trackingResult['logged_incidents'] ?? [];
 
     // Step 3: Convert logged incidents into domain HazardEvent models
     final List<HazardEvent> events = [];

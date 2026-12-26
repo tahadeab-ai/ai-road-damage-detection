@@ -243,23 +243,31 @@ class VeloPathRustBridge {
 
       if (_dylib != null) {
         try {
-          final versionFn = _dylib!.lookupFunction<_VersionNative, _VersionDart>('velopath_engine_version');
+          final versionFn = _dylib!
+              .lookupFunction<_VersionNative, _VersionDart>(
+                  'velopath_engine_version');
           final ver = versionFn();
-          debugPrint('[VeloPath FFI] Successfully linked native library! Native Engine Version: $ver');
+          debugPrint(
+              '[VeloPath FFI] Successfully linked native library! Native Engine Version: $ver');
         } catch (symErr) {
           debugPrint('[VeloPath FFI] Version symbol lookup notice: $symErr');
         }
 
         try {
-          _processFrameFn = _dylib!.lookupFunction<_ProcessFrameNative, _ProcessFrameDart>('velopath_process_frame_ffi');
-          debugPrint('[VeloPath FFI] Successfully linked velopath_process_frame_ffi!');
+          _processFrameFn = _dylib!
+              .lookupFunction<_ProcessFrameNative, _ProcessFrameDart>(
+                  'velopath_process_frame_ffi');
+          debugPrint(
+              '[VeloPath FFI] Successfully linked velopath_process_frame_ffi!');
         } catch (fnErr) {
-          debugPrint('[VeloPath FFI] Process frame symbol notice: $fnErr (Operating with optimized Dart preprocessing)');
+          debugPrint(
+              '[VeloPath FFI] Process frame symbol notice: $fnErr (Operating with optimized Dart preprocessing)');
         }
       }
     } catch (e) {
       _isNativeLoaded = false;
-      debugPrint('[VeloPath FFI] Native library notice: $e. Operating in self-contained Diagnostic Mode.');
+      debugPrint(
+          '[VeloPath FFI] Native library notice: $e. Operating in self-contained Diagnostic Mode.');
     }
   }
 
@@ -294,7 +302,8 @@ class VeloPathRustBridge {
         rgbList.setAll(0, frameBytes);
 
         outPtr = malloc<_ProcessFrameOutputNative>();
-        final res = _processFrameFn!(rgbPtr, len, width, height, benchMode, outPtr);
+        final res =
+            _processFrameFn!(rgbPtr, len, width, height, benchMode, outPtr);
         if (res == 0) {
           isRoad = outPtr.ref.isRoadSurface;
           occlusionScore = outPtr.ref.occlusionScore;
@@ -316,7 +325,9 @@ class VeloPathRustBridge {
               status = VeloPathSceneStatus.nonRoad;
               break;
             default:
-              status = isRoad ? VeloPathSceneStatus.optimal : VeloPathSceneStatus.nonRoad;
+              status = isRoad
+                  ? VeloPathSceneStatus.optimal
+                  : VeloPathSceneStatus.nonRoad;
           }
         }
       } catch (e) {
@@ -341,7 +352,8 @@ class VeloPathRustBridge {
       }
     }
 
-    final elapsedMs = (DateTime.now().millisecondsSinceEpoch - startTime).toDouble();
+    final elapsedMs =
+        (DateTime.now().millisecondsSinceEpoch - startTime).toDouble();
     final fps = dtSeconds > 0.001 ? (1.0 / dtSeconds).clamp(1.0, 120.0) : 30.0;
 
     return VeloPathFrameResult(

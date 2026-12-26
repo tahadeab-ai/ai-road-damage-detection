@@ -10,7 +10,9 @@ import 'package:road_guard_mobile/features/telemetry/services/gps_service.dart';
 
 void main() {
   group('Widget & CustomPainter Tests', () {
-    testWidgets('CameraHudOverlay renders speedometer, latency, and controls without overflow', (tester) async {
+    testWidgets(
+        'CameraHudOverlay renders speedometer, latency, and controls without overflow',
+        (tester) async {
       final state = DetectionState.initial().copyWith(
         isStreaming: true,
         inferenceLatencyMs: 14,
@@ -45,13 +47,15 @@ void main() {
 
       // Verify speedometer is rendered
       expect(
-        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains('58 KM/H')),
+        find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText().contains('58 KM/H')),
         findsOneWidget,
       );
 
       // Verify inference latency HUD
       expect(
-        find.byWidgetPredicate((w) => w is Text && w.data != null && w.data!.contains('14ms • 22.5 FPS')),
+        find.byWidgetPredicate((w) =>
+            w is Text && w.data != null && w.data!.contains('14ms • 22.5 FPS')),
         findsOneWidget,
       );
 
@@ -59,7 +63,9 @@ void main() {
       expect(find.text('SCANNING'), findsOneWidget);
     });
 
-    test('BBoxOverlayPainter calculates correct pixel mapping across aspect ratios', () {
+    test(
+        'BBoxOverlayPainter calculates correct pixel mapping across aspect ratios',
+        () {
       final track = TrackedDetection(
         trackingId: 1,
         classId: 3,

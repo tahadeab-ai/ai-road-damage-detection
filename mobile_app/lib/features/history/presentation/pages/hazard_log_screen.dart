@@ -19,6 +19,7 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
   List<RoadHazard> _hazards = [];
   int _selectedClassFilter = -1; // -1 for ALL
   bool _isLoading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -28,12 +29,16 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
 
   Future<void> _loadHazards() async {
     setState(() => _isLoading = true);
-    await _repository.initialize();
-    final all = _repository.getAllHazards();
-    setState(() {
-      _hazards = all;
-      _isLoading = false;
-    });
+    try {
+      await _repository.initialize();
+      if (!mounted) return;
+      _hazards = _repository.getAllHazards();
+      _loadFailed = false;
+    } catch (_) {
+      _loadFailed = true;
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   List<RoadHazard> get _filteredHazards {
@@ -49,7 +54,6 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
         return Directionality(
           textDirection: AppStrings.direction,
           child: Scaffold(
-            backgroundColor: AppColors.background,
             appBar: AppBar(
               title: Text(AppStrings.historyTitle),
               actions: [
@@ -57,9 +61,11 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                 IconButton(
                   tooltip: 'AR / EN',
                   icon: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.cyanAccent, width: 1.0),
+                      border:
+                          Border.all(color: AppColors.cyanAccent, width: 1.0),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -71,81 +77,96 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                       ),
                     ),
                   ),
-                  onPressed: () => AppLanguageNotifier.instance.toggleLanguage(),
+                  onPressed: () =>
+                      AppLanguageNotifier.instance.toggleLanguage(),
                 ),
                 PopupMenuButton<String>(
-              icon: const Icon(Icons.ios_share_rounded),
-              tooltip: 'Export Dataset',
-              onSelected: (value) async {
-                if (value == 'geojson') {
-                  final geojson = _repository.exportToGeoJson();
-                  await Share.share(geojson, subject: 'RoadGuard_Hazards_GeoJSON.json');
-                } else if (value == 'csv') {
-                  final csv = _repository.exportToCsv();
-                  await Share.share(csv, subject: 'RoadGuard_Hazards_Log.csv');
-                } else if (value == 'clear') {
-                  await _confirmClearAll();
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'geojson',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.map_outlined, size: 18),
-                      const SizedBox(width: 8),
-                      Text(AppStrings.exportGeoJson),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'csv',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.table_chart_outlined, size: 18),
-                      const SizedBox(width: 8),
-                      Text(AppStrings.exportCsv),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: 'clear',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.delete_outline, color: AppColors.error, size: 18),
-                      const SizedBox(width: 8),
-                      Text(AppStrings.clearAllLogs, style: const TextStyle(color: AppColors.error)),
-                    ],
-                  ),
+                  icon: const Icon(Icons.ios_share_rounded),
+                  tooltip: 'Export Dataset',
+                  onSelected: (value) async {
+                    if (value == 'geojson') {
+                      final geojson = _repository.exportToGeoJson();
+                      await Share.share(geojson,
+                          subject: 'RoadGuard_Hazards_GeoJSON.json');
+                    } else if (value == 'csv') {
+                      final csv = _repository.exportToCsv();
+                      await Share.share(csv,
+                          subject: 'RoadGuard_Hazards_Log.csv');
+                    } else if (value == 'clear') {
+                      await _confirmClearAll();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'geojson',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.map_outlined, size: 18),
+                          const SizedBox(width: 8),
+                          Text(AppStrings.exportGeoJson),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'csv',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.table_chart_outlined, size: 18),
+                          const SizedBox(width: 8),
+                          Text(AppStrings.exportCsv),
+                        ],
+                      ),
+                    ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.delete_outline,
+                              color: AppColors.error, size: 18),
+                          const SizedBox(width: 8),
+                          Text(AppStrings.clearAllLogs,
+                              style: const TextStyle(color: AppColors.error)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-        body: Column(
-          children: [
-            // Localized Filter Chips Bar
-            _buildFilterBar(),
+            body: Column(
+              children: [
+                // Localized Filter Chips Bar
+                _buildFilterBar(),
 
-            // List of Incident Cards
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _filteredHazards.isEmpty
-                      ? _buildEmptyState()
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          itemCount: _filteredHazards.length,
-                          itemBuilder: (context, index) {
-                            return _buildHazardCard(_filteredHazards[index]);
-                          },
-                        ),
+                // List of Incident Cards
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _loadFailed
+                          ? Center(
+                              child: FilledButton.icon(
+                                  onPressed: _loadHazards,
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(AppStrings.isArabic
+                                      ? 'تعذر تحميل السجل. حاول مجددًا'
+                                      : 'History unavailable. Retry')))
+                          : _filteredHazards.isEmpty
+                              ? _buildEmptyState()
+                              : ListView.builder(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 8),
+                                  itemCount: _filteredHazards.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildHazardCard(
+                                        _filteredHazards[index]);
+                                  },
+                                ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
       },
     );
   }
@@ -176,14 +197,16 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
             label: Text(
               item['label'] as String,
               style: TextStyle(
-                color: isSelected ? Colors.black : AppColors.textSecondary,
+                color: isSelected
+                    ? Colors.black
+                    : Theme.of(context).colorScheme.onSurface,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
             ),
             selected: isSelected,
             selectedColor: AppColors.cyanAccent,
-            backgroundColor: AppColors.surface,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             onSelected: (_) => setState(() => _selectedClassFilter = filterId),
           );
         },
@@ -193,9 +216,11 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
 
   Widget _buildHazardCard(RoadHazard hazard) {
     final Color defectColor = AppColors.getColorForDefect(hazard.classId);
-    final String formattedDate = DateFormat('yyyy-MM-dd • HH:mm:ss').format(hazard.timestamp);
+    final String formattedDate =
+        DateFormat('yyyy-MM-dd • HH:mm:ss').format(hazard.timestamp);
     final String defectName = AppStrings.getDefectName(hazard.classId);
-    final String percentText = '${(hazard.confidence * 100).toStringAsFixed(0)}%';
+    final String percentText =
+        '${(hazard.confidence * 100).toStringAsFixed(0)}%';
 
     final bool hasSnapshot = hazard.snapshotPath != null &&
         hazard.snapshotPath!.isNotEmpty &&
@@ -207,7 +232,7 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border, width: 1),
         ),
@@ -245,7 +270,10 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                                 child: Icon(
                                   Icons.camera_alt_outlined,
                                   size: 26,
-                                  color: AppColors.textSecondary.withValues(alpha: 0.5),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.5),
                                 ),
                               ),
                             ),
@@ -265,11 +293,13 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                           children: [
                             // Defect Badge
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 3),
                               decoration: BoxDecoration(
                                 color: defectColor.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: defectColor, width: 1),
+                                border:
+                                    Border.all(color: defectColor, width: 1),
                               ),
                               child: Text(
                                 defectName,
@@ -297,13 +327,18 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         // Road Address
                         Row(
                           children: [
-                            const Icon(Icons.location_on_outlined, size: 15, color: AppColors.textSecondary),
+                            Icon(Icons.location_on_outlined,
+                                size: 15,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 hazard.address,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+                                style: TextStyle(
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -318,18 +353,36 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         // Telemetry: Coordinates & Speed
                         Row(
                           children: [
-                            const Icon(Icons.navigation_outlined, size: 13, color: AppColors.textSecondary),
+                            Icon(Icons.navigation_outlined,
+                                size: 13,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
                             const SizedBox(width: 4),
                             Text(
                               '${hazard.latitude.toStringAsFixed(4)}, ${hazard.longitude.toStringAsFixed(4)}',
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontFamily: 'monospace'),
+                              style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontFamily: 'monospace'),
                             ),
                             const Spacer(),
-                            const Icon(Icons.speed_rounded, size: 13, color: AppColors.textSecondary),
+                            Icon(Icons.speed_rounded,
+                                size: 13,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
                             const SizedBox(width: 4),
                             Text(
                               '${hazard.speedKmh.toStringAsFixed(0)} ${AppStrings.speedUnit}',
-                              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontFamily: 'monospace'),
+                              style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  fontSize: 10,
+                                  fontFamily: 'monospace'),
                             ),
                           ],
                         ),
@@ -337,7 +390,10 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         Text(
                           formattedDate,
                           style: TextStyle(
-                            color: AppColors.textSecondary.withValues(alpha: 0.7),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withValues(alpha: 0.7),
                             fontSize: 10,
                             fontFamily: 'monospace',
                           ),
@@ -361,8 +417,10 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
 
     final Color defectColor = AppColors.getColorForDefect(hazard.classId);
     final String defectName = AppStrings.getDefectName(hazard.classId);
-    final String percentText = '${(hazard.confidence * 100).toStringAsFixed(0)}%';
-    final String formattedDate = DateFormat('yyyy-MM-dd • HH:mm:ss').format(hazard.timestamp);
+    final String percentText =
+        '${(hazard.confidence * 100).toStringAsFixed(0)}%';
+    final String formattedDate =
+        DateFormat('yyyy-MM-dd • HH:mm:ss').format(hazard.timestamp);
 
     showDialog(
       context: context,
@@ -371,16 +429,19 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
         return Directionality(
           textDirection: AppStrings.direction,
           child: Dialog(
-            backgroundColor: AppColors.surface,
-            insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Modal Header
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -389,13 +450,14 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                           Container(
                             width: 10,
                             height: 10,
-                            decoration: BoxDecoration(color: defectColor, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                                color: defectColor, shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             AppStrings.evidenceViewerTitle,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
                             ),
@@ -403,7 +465,9 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                        icon: Icon(Icons.close_rounded,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -433,11 +497,20 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.broken_image_outlined, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.5)),
+                              Icon(Icons.broken_image_outlined,
+                                  size: 56,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.5)),
                               const SizedBox(height: 12),
                               Text(
                                 AppStrings.noSnapshot,
-                                style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                                style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontSize: 13),
                               ),
                             ],
                           ),
@@ -453,15 +526,20 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 5),
                             decoration: BoxDecoration(
                               color: defectColor.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: defectColor, width: 1.2),
+                              border:
+                                  Border.all(color: defectColor, width: 1.2),
                             ),
                             child: Text(
                               defectName,
-                              style: TextStyle(color: defectColor, fontWeight: FontWeight.w900, fontSize: 14),
+                              style: TextStyle(
+                                  color: defectColor,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14),
                             ),
                           ),
                           Text(
@@ -476,7 +554,8 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      _buildDetailRow(Icons.location_on_outlined, hazard.address),
+                      _buildDetailRow(
+                          Icons.location_on_outlined, hazard.address),
                       const SizedBox(height: 8),
                       _buildDetailRow(
                         Icons.navigation_outlined,
@@ -501,12 +580,16 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
   Widget _buildDetailRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
+        Icon(icon,
+            size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -520,17 +603,36 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.shield_outlined, size: 64, color: AppColors.textSecondary.withValues(alpha: 0.3)),
+          Icon(Icons.shield_outlined,
+              size: 64,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurfaceVariant
+                  .withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text(
-            AppStrings.noHazardsTitle,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+            _hazards.isEmpty
+                ? AppStrings.noHazardsTitle
+                : (AppStrings.isArabic
+                    ? 'لا نتائج لهذا الفلتر'
+                    : 'No matching hazards'),
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0),
           ),
-          const SizedBox(height: 6),
-          Text(
-            AppStrings.noHazardsSubtitle,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
+          if (_hazards.isNotEmpty)
+            TextButton(
+                onPressed: () => setState(() => _selectedClassFilter = -1),
+                child: Text(AppStrings.isArabic ? 'عرض الكل' : 'Show all'))
+          else
+            Text(
+              AppStrings.noHazardsSubtitle,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12),
+            ),
         ],
       ),
     );
@@ -542,7 +644,7 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
       builder: (context) => Directionality(
         textDirection: AppStrings.direction,
         child: AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Text(AppStrings.clearConfirmTitle),
           content: Text(AppStrings.clearConfirmBody),
           actions: [
