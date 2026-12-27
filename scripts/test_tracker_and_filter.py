@@ -20,10 +20,10 @@ sys.path.insert(0, str(repo_root / "src"))
 sys.path.insert(0, str(repo_root))
 
 try:
-    from tracker import HazardTracker, TrackState
+    from tracker import HazardTracker
     from surface_filter import RoadSurfaceContextFilter
 except ImportError:
-    from road_damage.models.tracker import HazardTracker, TrackState
+    from road_damage.models.tracker import HazardTracker
     from road_damage.models.surface_filter import RoadSurfaceContextFilter
 
 

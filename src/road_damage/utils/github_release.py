@@ -3,11 +3,10 @@ Automated GitHub Releases asset delivery pipeline.
 Publishes trained weights, ONNX exports, and evaluation reports directly to GitHub Releases.
 """
 
-import json
 import mimetypes
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 import urllib.parse
 import requests
 
@@ -31,7 +30,7 @@ class GitHubReleasePublisher:
             try:
                 from google.colab import userdata
                 self.token = userdata.get("GITHUB_TOKEN")
-            except Exception:
+            except ImportError:
                 pass
 
         # 2. Fetch repository securely
@@ -40,7 +39,7 @@ class GitHubReleasePublisher:
             try:
                 from google.colab import userdata
                 self.repository = userdata.get("GITHUB_REPOSITORY")
-            except Exception:
+            except ImportError:
                 pass
 
         self.tag_name = tag_name

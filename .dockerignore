@@ -1,0 +1,57 @@
+# Version control & CI
+.git
+.github
+.gitignore
+
+# Secrets & local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Python caches & virtualenvs
+__pycache__
+*.py[cod]
+*$py.class
+*.egg-info
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+venv
+.venv
+ENV
+env
+
+# Heavy artifacts, datasets & weights (mount at runtime)
+data
+datasets
+raw_data
+RDD2022
+VOCdevkit
+runs
+wandb
+results
+logs
+checkpoints
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+*.apk
+*.aab
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+
+# Non-Python subprojects & large media/docs
+mobile_app
+rust_core/target
+notebooks
+docs/assets
+.vscode
+.idea

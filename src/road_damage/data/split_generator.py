@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 import random
 import re
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List
 
 
 class SequenceSplitGenerator:
@@ -37,7 +37,7 @@ class SequenceSplitGenerator:
     def extract_sequence_key(filename_or_path: str | Path) -> str:
         """
         Extracts a sequence / route grouping key from the filename.
-        
+
         Examples:
             'Japan_001234.jpg' -> 'Japan_0012' (grouping chunks of ~100 contiguous frames)
             'India_RouteA_005.jpg' -> 'India_RouteA'

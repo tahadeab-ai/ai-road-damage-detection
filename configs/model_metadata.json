@@ -80,8 +80,8 @@
   },
   "provenance": {
     "training_environment": "Google Colab (NVIDIA T4 16GB / A100 40GB)",
-    "training_config_file": "ai/configs/training_config.yaml",
-    "dataset_binding": "ai/configs/dataset.yaml",
+    "training_config_file": "configs/training_config.yaml",
+    "dataset_binding": "configs/dataset.yaml",
     "base_checkpoint": "yolov8n.pt",
     "epochs": 75,
     "optimizer": "AdamW",

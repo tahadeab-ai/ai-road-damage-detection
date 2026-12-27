@@ -76,6 +76,36 @@ pub fn yuv420_to_rgb(
     }
 }
 
+fn validate_roi_config(roi: &RoadRoiConfig) -> Result<(), String> {
+    if roi.target_width == 0 || roi.target_height == 0 {
+        return Err("Target tensor dimensions must be positive non-zero".to_string());
+    }
+    let crops = [
+        ("top_crop", roi.top_crop),
+        ("bottom_crop", roi.bottom_crop),
+        ("left_crop", roi.left_crop),
+        ("right_crop", roi.right_crop),
+    ];
+    for (name, value) in crops {
+        if !value.is_finite() || !(0.0..1.0).contains(&value) {
+            return Err(format!("ROI {name} must be finite and in [0.0, 1.0), got {value}"));
+        }
+    }
+    if roi.top_crop + roi.bottom_crop >= 1.0 {
+        return Err(format!(
+            "ROI top_crop + bottom_crop must be < 1.0, got {}",
+            roi.top_crop + roi.bottom_crop
+        ));
+    }
+    if roi.left_crop + roi.right_crop >= 1.0 {
+        return Err(format!(
+            "ROI left_crop + right_crop must be < 1.0, got {}",
+            roi.left_crop + roi.right_crop
+        ));
+    }
+    Ok(())
+}
+
 /// Pre-processes a raw RGB image buffer with Road ROI Cropping & SIMD Letterbox Resizing
 pub fn preprocess_frame_with_roi(
     rgb_buffer: &[u8],
@@ -86,71 +116,105 @@ pub fn preprocess_frame_with_roi(
     if src_width == 0 || src_height == 0 {
         return Err("Source dimensions must be positive non-zero".to_string());
     }
+    validate_roi_config(roi)?;
 
-    // 1. Calculate Road ROI pixel bounding coordinates (Guardrail #3)
-    let crop_top = ((src_height as f32) * roi.top_crop) as u32;
-    let crop_bottom = ((src_height as f32) * (1.0 - roi.bottom_crop)) as u32;
-    let crop_left = ((src_width as f32) * roi.left_crop) as u32;
-    let crop_right = ((src_width as f32) * (1.0 - roi.right_crop)) as u32;
-
-    let cropped_w = crop_right.saturating_sub(crop_left).max(1);
-    let cropped_h = crop_bottom.saturating_sub(crop_top).max(1);
-
-    // 2. Extract cropped sub-buffer
-    let mut cropped_rgb = Vec::with_capacity((cropped_w * cropped_h * 3) as usize);
-    for row in crop_top..crop_bottom {
-        let row_start = ((row * src_width + crop_left) * 3) as usize;
-        let row_end = row_start + (cropped_w * 3) as usize;
-        if row_end <= rgb_buffer.len() {
-            cropped_rgb.extend_from_slice(&rgb_buffer[row_start..row_end]);
-        }
+    let expected_rgb_len = (src_width as usize)
+        .checked_mul(src_height as usize)
+        .and_then(|pixels| pixels.checked_mul(3))
+        .ok_or_else(|| "Source frame dimensions overflow buffer size".to_string())?;
+    if rgb_buffer.len() < expected_rgb_len {
+        return Err(format!(
+            "Source RGB buffer too short: expected at least {expected_rgb_len} bytes for {src_width}x{src_height} RGB8, got {}",
+            rgb_buffer.len()
+        ));
     }
 
-    // 3. Compute letterbox scaling & padding for target resolution
+    // 1. Calculate Road ROI pixel bounding coordinates (Guardrail #3)
+    let crop_top = (((src_height as f32) * roi.top_crop).floor() as u32)
+        .min(src_height.saturating_sub(1));
+    let crop_bottom = (((src_height as f32) * (1.0 - roi.bottom_crop)).ceil() as u32)
+        .clamp(crop_top + 1, src_height);
+    let crop_left = (((src_width as f32) * roi.left_crop).floor() as u32)
+        .min(src_width.saturating_sub(1));
+    let crop_right = (((src_width as f32) * (1.0 - roi.right_crop)).ceil() as u32)
+        .clamp(crop_left + 1, src_width);
+
+    let cropped_w = crop_right - crop_left;
+    let cropped_h = crop_bottom - crop_top;
+    let cropped_len = (cropped_w as usize)
+        .checked_mul(cropped_h as usize)
+        .and_then(|pixels| pixels.checked_mul(3))
+        .ok_or_else(|| "Cropped frame dimensions overflow buffer size".to_string())?;
+
+    // 2. Extract cropped sub-buffer (explicitly guarded against short buffers)
+    let mut cropped_rgb = Vec::with_capacity(cropped_len);
+    for row in crop_top..crop_bottom {
+        let row_start = ((row as usize) * (src_width as usize) + (crop_left as usize)) * 3;
+        let row_end = row_start + (cropped_w as usize) * 3;
+        let slice = rgb_buffer.get(row_start..row_end).ok_or_else(|| {
+            format!(
+                "Source RGB buffer too short while slicing row {row}: need bytes {row_start}..{row_end}, len={}",
+                rgb_buffer.len()
+            )
+        })?;
+        cropped_rgb.extend_from_slice(slice);
+    }
+
+    // 3. Compute letterbox scaling & floor-clamped padding for target resolution
     let target_w = roi.target_width;
     let target_h = roi.target_height;
+    let target_len = (target_w as usize)
+        .checked_mul(target_h as usize)
+        .and_then(|pixels| pixels.checked_mul(3))
+        .ok_or_else(|| "Target tensor dimensions overflow buffer size".to_string())?;
 
     let scale_x = (target_w as f32) / (cropped_w as f32);
     let scale_y = (target_h as f32) / (cropped_h as f32);
     let scale = scale_x.min(scale_y);
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err(format!("Invalid letterbox scale factor: {scale}"));
+    }
 
-    let scaled_w = (cropped_w as f32 * scale).round() as u32;
-    let scaled_h = (cropped_h as f32 * scale).round() as u32;
+    let scaled_w = ((cropped_w as f32) * scale)
+        .round()
+        .clamp(1.0, target_w as f32) as u32;
+    let scaled_h = ((cropped_h as f32) * scale)
+        .round()
+        .clamp(1.0, target_h as f32) as u32;
 
-    let pad_x = ((target_w - scaled_w) as f32) / 2.0;
-    let pad_y = ((target_h - scaled_h) as f32) / 2.0;
+    // Floor division guarantees start_x + scaled_w <= target_w and start_y + scaled_h <= target_h
+    // even when (target - scaled) is odd (matches Python geometry.py convention).
+    let start_x = ((target_w - scaled_w) / 2) as usize;
+    let start_y = ((target_h - scaled_h) / 2) as usize;
+    let pad_x = start_x as f32;
+    let pad_y = start_y as f32;
 
-    // 4. Use fast_image_resize with SIMD acceleration
-    let src_image = fr::images::Image::from_vec_u8(
-        cropped_w,
-        cropped_h,
-        cropped_rgb,
-        fr::PixelType::U8x3,
-    ).map_err(|e| e.to_string())?;
-
-    let mut dst_image = fr::images::Image::new(
-        scaled_w.max(1),
-        scaled_h.max(1),
-        fr::PixelType::U8x3,
-    );
-
-    let mut resizer = fr::Resizer::new();
-    resizer.resize(&src_image, &mut dst_image, None).map_err(|e| e.to_string())?;
+    // 4. Resize with fast_image_resize SIMD acceleration when dimensions change
+    let dst_buffer = if cropped_w == scaled_w && cropped_h == scaled_h {
+        cropped_rgb
+    } else {
+        let src_image =
+            fr::images::Image::from_vec_u8(cropped_w, cropped_h, cropped_rgb, fr::PixelType::U8x3)
+                .map_err(|e| e.to_string())?;
+        let mut dst_image = fr::images::Image::new(scaled_w, scaled_h, fr::PixelType::U8x3);
+        let mut resizer = fr::Resizer::new();
+        resizer
+            .resize(&src_image, &mut dst_image, None)
+            .map_err(|e| e.to_string())?;
+        dst_image.into_vec()
+    };
 
     // 5. Place scaled image into centered padded target tensor buffer (114 letterbox gray pad)
-    let dst_buffer = dst_image.into_vec();
-    let total_pixels = (target_w * target_h) as usize;
-    let mut uint8_data = vec![114u8; total_pixels * 3];
-    let mut float_data = vec![114.0 / 255.0; total_pixels * 3];
+    let mut uint8_data = vec![114u8; target_len];
+    let mut float_data = vec![114.0 / 255.0; target_len];
 
-    let start_x = pad_x.round() as usize;
-    let start_y = pad_y.round() as usize;
+    let row_bytes = (scaled_w as usize) * 3;
+    let target_w_usize = target_w as usize;
+    for y in 0..(scaled_h as usize) {
+        let src_row = y * row_bytes;
+        let dst_row = ((start_y + y) * target_w_usize + start_x) * 3;
 
-    for y in 0..scaled_h as usize {
-        let src_row = y * (scaled_w as usize) * 3;
-        let dst_row = ((start_y + y) * (target_w as usize) + start_x) * 3;
-
-        for x in 0..(scaled_w as usize) * 3 {
+        for x in 0..row_bytes {
             let val = dst_buffer[src_row + x];
             uint8_data[dst_row + x] = val;
             float_data[dst_row + x] = (val as f32) / 255.0;
@@ -192,5 +256,119 @@ impl<T> FrameRingBuffer<T> {
 
     pub fn pop(&self) -> Option<T> {
         self.receiver.try_recv().ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn full_roi(target_width: u32, target_height: u32) -> RoadRoiConfig {
+        RoadRoiConfig {
+            top_crop: 0.0,
+            bottom_crop: 0.0,
+            left_crop: 0.0,
+            right_crop: 0.0,
+            target_width,
+            target_height,
+        }
+    }
+
+    #[test]
+    fn test_preprocess_odd_padding_stays_in_bounds_and_floors_offset() {
+        // 5x3 -> 4x4: scale = 0.8, scaled = (4, 2) (even); try 6x5 -> 4x4:
+        // scale = min(4/6, 4/5) = 2/3, scaled_w = 4, scaled_h = round(3.333) = 3 -> pad_h = 1 (odd!)
+        let src_w = 6u32;
+        let src_h = 5u32;
+        let rgb = vec![200u8; (src_w * src_h * 3) as usize];
+        let res = preprocess_frame_with_roi(&rgb, src_w, src_h, &full_roi(4, 4))
+            .expect("odd-padding letterbox must not panic");
+
+        assert_eq!(res.tensor_width, 4);
+        assert_eq!(res.tensor_height, 4);
+        assert_eq!(res.uint8_data.len(), 4 * 4 * 3);
+        assert_eq!(res.float_data.len(), 4 * 4 * 3);
+        assert_eq!(res.pad_x, 0.0);
+        // floor(1 / 2) == 0, NOT round(0.5) == 1 (which previously overflowed row 3)
+        assert_eq!(res.pad_y, 0.0);
+        // Top 3 rows contain resized frame content (~200), final row retains 114 letterbox pad
+        assert_eq!(res.uint8_data[0], 200);
+        let bottom_row_start = 3 * 4 * 3;
+        assert!(res.uint8_data[bottom_row_start..].iter().all(|&b| b == 114));
+
+        // Transpose case: 5x6 -> 4x4 triggers odd pad_w = 1
+        let rgb_tall = vec![180u8; (5 * 6 * 3) as usize];
+        let res_tall = preprocess_frame_with_roi(&rgb_tall, 5, 6, &full_roi(4, 4))
+            .expect("odd horizontal padding must not panic");
+        assert_eq!(res_tall.pad_x, 0.0);
+        assert_eq!(res_tall.pad_y, 0.0);
+        // Rightmost column (x=3) retains 114 letterbox gray pad
+        for y in 0..4usize {
+            let idx = (y * 4 + 3) * 3;
+            assert_eq!(&res_tall.uint8_data[idx..idx + 3], &[114, 114, 114]);
+        }
+    }
+
+    #[test]
+    fn test_preprocess_odd_padding_nonzero_floor() {
+        // 10x7 -> 10x10: scale = 1.0, scaled = (10, 7) -> pad_h = 3 (odd) -> floor(3/2) = 1
+        let rgb = vec![220u8; (10 * 7 * 3) as usize];
+        let res = preprocess_frame_with_roi(&rgb, 10, 7, &full_roi(10, 10))
+            .expect("odd nonzero padding must succeed");
+        assert_eq!(res.pad_x, 0.0);
+        assert_eq!(res.pad_y, 1.0);
+        // Row 0 is top pad (114), rows 1..=7 are content (220), rows 8..=9 are bottom pad (114)
+        assert!(res.uint8_data[..10 * 3].iter().all(|&b| b == 114));
+        assert!(res.uint8_data[10 * 3..8 * 10 * 3].iter().all(|&b| b == 220));
+        assert!(res.uint8_data[8 * 10 * 3..].iter().all(|&b| b == 114));
+    }
+
+    #[test]
+    fn test_preprocess_short_rgb_buffer_returns_error() {
+        let roi = full_roi(8, 8);
+        // 1 byte short
+        let short_by_one = vec![50u8; 8 * 8 * 3 - 1];
+        let err = preprocess_frame_with_roi(&short_by_one, 8, 8, &roi)
+            .expect_err("buffer 1 byte short must be rejected");
+        assert!(err.contains("too short"), "unexpected error: {err}");
+
+        // Empty buffer
+        let err_empty = preprocess_frame_with_roi(&[], 8, 8, &roi)
+            .expect_err("empty buffer must be rejected");
+        assert!(err_empty.contains("too short"), "unexpected error: {err_empty}");
+
+        // Half-height buffer even with top/bottom crop must still fail explicitly
+        let roi_cropped = RoadRoiConfig {
+            top_crop: 0.25,
+            bottom_crop: 0.25,
+            left_crop: 0.0,
+            right_crop: 0.0,
+            target_width: 8,
+            target_height: 8,
+        };
+        let half = vec![50u8; 8 * 4 * 3];
+        let err_crop = preprocess_frame_with_roi(&half, 8, 8, &roi_cropped)
+            .expect_err("short source buffer must be rejected even when ROI is cropped");
+        assert!(err_crop.contains("too short"), "unexpected error: {err_crop}");
+    }
+
+    #[test]
+    fn test_preprocess_rejects_invalid_dimensions_and_roi() {
+        let buf = vec![0u8; 16 * 16 * 3];
+        assert!(preprocess_frame_with_roi(&buf, 0, 16, &full_roi(8, 8)).is_err());
+        assert!(preprocess_frame_with_roi(&buf, 16, 16, &full_roi(0, 8)).is_err());
+
+        let bad_sum = RoadRoiConfig {
+            top_crop: 0.6,
+            bottom_crop: 0.4,
+            ..full_roi(8, 8)
+        };
+        assert!(preprocess_frame_with_roi(&buf, 16, 16, &bad_sum).is_err());
+
+        let nan_crop = RoadRoiConfig {
+            left_crop: f32::NAN,
+            ..full_roi(8, 8)
+        };
+        assert!(preprocess_frame_with_roi(&buf, 16, 16, &nan_crop).is_err());
     }
 }

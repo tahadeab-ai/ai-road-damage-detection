@@ -22,7 +22,7 @@ model:
     letterbox: true
 
 dataset:
-  config_path: "ai/configs/dataset.yaml"
+  config_path: "configs/dataset.yaml"
   colab_data_path: "/content/roadguard_rdd2022/data.yaml"
   train_split: "images/train"
   val_split: "images/val"

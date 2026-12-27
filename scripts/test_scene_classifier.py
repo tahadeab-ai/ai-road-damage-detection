@@ -11,7 +11,6 @@ Tests:
 
 import sys
 from pathlib import Path
-import numpy as np
 
 # Ensure path resolution
 script_dir = Path(__file__).resolve().parent
@@ -19,7 +18,7 @@ repo_root = script_dir.parent
 sys.path.insert(0, str(script_dir))
 sys.path.insert(0, str(repo_root / "src"))
 
-from scene_classifier import SceneClassifier, SceneState
+from scene_classifier import SceneClassifier, SceneState  # noqa: E402
 
 
 def log_pass(msg: str):
@@ -35,7 +34,7 @@ def test_road_classification_and_hysteresis():
     classifier = SceneClassifier(periodic_interval=1, hysteresis_frames=3)
 
     # Feed 3 consecutive high-road frames
-    for i in range(3):
+    for _ in range(3):
         res = classifier.evaluate_frame(mock_road_prob=0.92)
 
     assert res["state"] == SceneState.ROAD, f"Expected ROAD, got {res['state']}"
@@ -97,10 +96,7 @@ def test_two_stage_pipeline_gating():
     raw_yolo_detections = [{"class_id": 0, "confidence": 0.88, "bbox": [100, 100, 300, 300]}]
 
     # Pipeline gating contract
-    if not scene_eval["is_road"]:
-        active_detections = []
-    else:
-        active_detections = raw_yolo_detections
+    active_detections = [] if not scene_eval["is_road"] else raw_yolo_detections
 
     assert len(active_detections) == 0, "False alarm was not suppressed in NON_ROAD scene!"
     log_pass("YOLO detections completely suppressed in NON_ROAD scene (0 false alarms).")

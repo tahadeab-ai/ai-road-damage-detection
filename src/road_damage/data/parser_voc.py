@@ -4,9 +4,8 @@ Strict validation of coordinates, aspect ratios, and format conversions.
 """
 
 from dataclasses import dataclass
-import os
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 import xml.etree.ElementTree as ET
 
 
@@ -78,7 +77,7 @@ class VOCParser:
             tree = ET.parse(str(xml_path))
             root = tree.getroot()
         except ET.ParseError as e:
-            raise ValueError(f"XML parse error in {xml_path}: {e}")
+            raise ValueError(f"XML parse error in {xml_path}: {e}") from e
 
         filename_tag = root.find("filename")
         filename = filename_tag.text if filename_tag is not None and filename_tag.text else f"{xml_path.stem}.jpg"
@@ -92,7 +91,7 @@ class VOCParser:
             height = int(size_tag.findtext("height", "0"))
             depth = int(size_tag.findtext("depth", "3"))
         except (ValueError, TypeError) as e:
-            raise ValueError(f"Invalid integer in <size> for {xml_path}: {e}")
+            raise ValueError(f"Invalid integer in <size> for {xml_path}: {e}") from e
 
         if width <= 0 or height <= 0:
             raise ValueError(f"Invalid image dimensions ({width}x{height}) in {xml_path}")

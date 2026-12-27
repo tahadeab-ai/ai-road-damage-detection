@@ -206,14 +206,64 @@ cd ai-road-damage-detection/rust_core
 cargo run -p velopath_webcam_cli --release -- --camera-id 0 --confidence 0.35
 ```
 
-### 4. Cloud AI Training Pipeline on Google Colab
+### 4. Python Real-Time Inference CLI, CPU Tests & Docker
+
+Install the lightweight CPU-only dependencies (no CUDA/PyTorch download required for tests and validation):
+```bash
+pip install -r requirements-cpu.txt "pytest>=7.0.0,<10" "ruff>=0.4.0,<1"
+pip install --no-deps -e .
+```
+
+Run the CPU pipeline readiness check, lint, unit tests, and validators:
+```bash
+road-damage-infer --healthcheck
+# or: python -m road_damage.inference --healthcheck
+ruff check src/ tests/ scripts/validate_onnx.py scripts/validate_video_tracking.py scripts/test_scene_classifier.py scripts/test_tracker_and_filter.py
+pytest tests/ -v
+python scripts/validate_onnx.py
+python scripts/validate_video_tracking.py
+python scripts/test_scene_classifier.py
+python scripts/test_tracker_and_filter.py
+```
+
+Run inference (requires installing `ultralytics`/`torch` via `pip install -e .` and providing local weights):
+```bash
+road-damage-infer --image path/to/frame.jpg --weights path/to/best.pt --conf 0.25 --iou 0.45 --include-timings
+road-damage-infer --dir path/to/images/ --weights path/to/best.pt --output-json results.json
+road-damage-infer --video path/to/video.mp4 --weights path/to/best.pt --max-frames 300
+```
+
+Build and run the multi-stage Docker images (CPU default, optional GPU target):
+```bash
+# Hardened CPU runtime (non-root user, healthcheck)
+docker build --target runtime-cpu -t velopath-road-damage:cpu .
+docker run --rm velopath-road-damage:cpu
+
+# Optional GPU runtime (requires NVIDIA Container Toolkit)
+docker build --target runtime-gpu -t velopath-road-damage:gpu .
+docker compose --profile gpu up velopath-inference-gpu
+```
+
+**Environment Variables (verified in `src/road_damage/`):**
+
+| Variable | Default | Used By | Purpose |
+| :--- | :--- | :--- | :--- |
+| `MODEL_WEIGHTS` | `yolo11n.pt` | `inference/cli.py` | Default `--weights` checkpoint path or model name |
+| `CONF_THRESHOLD` | `0.25` | `inference/cli.py` | Default `--conf` threshold in `[0.0, 1.0]` |
+| `IOU_THRESHOLD` | `0.45` | `inference/cli.py` | Default `--iou` NMS threshold in `[0.0, 1.0]` |
+| `DEVICE` | unset | `inference/cli.py` | Default `--device` (e.g., `cpu`, `cuda:0`) |
+| `GITHUB_REPOSITORY` | `tahadeab-ai/ai-road-damage-detection` | `models/detector.py`, `utils/github_release.py` | GitHub repo (`owner/repo`) for checkpoint downloads/releases |
+| `RELEASE_TAG` | `v1.0.0-weights` | `models/detector.py` | Release tag for checkpoint fallback downloads |
+| `GITHUB_TOKEN` | unset | `utils/github_release.py` | Auth token for publishing release assets |
+
+### 5. Cloud AI Training Pipeline on Google Colab
 Open [`notebooks/VeloPath_Colab_Master_Pipeline.ipynb`](notebooks/VeloPath_Colab_Master_Pipeline.ipynb) in Google Colab to run the end-to-end cloud pipeline: RDD2022 dataset download $\to$ YOLO11n fine-tuning $\to$ validation $\to$ INT8 quantization $\to$ direct mobile assets export.
 
 ---
 
 ## 📄 License & Author
 
-No repository-wide license file is currently published. See [Contributing and attribution](CONTRIBUTING.md) for the distinction between source code, datasets, model weights, and release assets.
+Repository source code is licensed under the **Apache License 2.0** (see [`LICENSE`](LICENSE)). Third-party dependencies and datasets carry separate terms (e.g., Ultralytics YOLO is AGPL-3.0 / commercial; RDD2022 is CC BY-SA 4.0). See [Contributing and attribution](CONTRIBUTING.md) for details on datasets, model weights, and release assets.
 
 **Architect & Principal Engineer:**  
 **Taha Mohamed Dhiab** ([@tahadeab-ai](https://github.com/tahadeab-ai))  

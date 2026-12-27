@@ -1,0 +1,63 @@
+services:
+  velopath-inference:
+    build:
+      context: .
+      target: runtime-cpu
+    image: velopath-road-damage:cpu
+    environment:
+      MODEL_WEIGHTS: "${MODEL_WEIGHTS:-/models/yolo11n.pt}"
+      CONF_THRESHOLD: "${CONF_THRESHOLD:-0.25}"
+      IOU_THRESHOLD: "${IOU_THRESHOLD:-0.45}"
+      DEVICE: "${DEVICE:-cpu}"
+      GITHUB_REPOSITORY: "${GITHUB_REPOSITORY:-tahadeab-ai/ai-road-damage-detection}"
+      RELEASE_TAG: "${RELEASE_TAG:-v1.0.0-weights}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "road-damage-infer", "--healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    command: ["road-damage-infer", "--healthcheck"]
+
+  velopath-inference-gpu:
+    profiles: ["gpu"]
+    build:
+      context: .
+      target: runtime-gpu
+    image: velopath-road-damage:gpu
+    environment:
+      MODEL_WEIGHTS: "${MODEL_WEIGHTS:-/models/yolo11n.pt}"
+      CONF_THRESHOLD: "${CONF_THRESHOLD:-0.25}"
+      IOU_THRESHOLD: "${IOU_THRESHOLD:-0.45}"
+      DEVICE: "${DEVICE:-cuda:0}"
+      GITHUB_REPOSITORY: "${GITHUB_REPOSITORY:-tahadeab-ai/ai-road-damage-detection}"
+      RELEASE_TAG: "${RELEASE_TAG:-v1.0.0-weights}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "road-damage-infer", "--healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    command: ["road-damage-infer", "--healthcheck"]
