@@ -7,14 +7,20 @@ and vectorized Non-Maximum Suppression (NMS) decoding.
 """
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict
 
 import numpy as np
 import onnxruntime as ort
+
+# Ensure src/ is importable when executed directly without editable install
+_SRC_DIR = str(Path(__file__).resolve().parent.parent / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+from road_damage.inference.geometry import decode_yolo_predictions  # noqa: E402
 
 # Optional onnx protobuf import
 try:
@@ -34,99 +40,6 @@ def log_fail(msg: str) -> None:
 
 def log_info(msg: str) -> None:
     print(f"[\033[94mINFO\033[0m] {msg}")
-
-
-def compute_iou(box1: np.ndarray, box2: np.ndarray) -> float:
-    """Computes Intersection over Union (IoU) between two bounding boxes [x1, y1, x2, y2]."""
-    x1 = max(box1[0], box2[0])
-    y1 = max(box1[1], box2[1])
-    x2 = min(box1[2], box2[2])
-    y2 = min(box1[3], box2[3])
-
-    inter_area = max(0.0, x2 - x1) * max(0.0, y2 - y1)
-    box1_area = (box1[2] - box1[0]) * (box1[3] - box1[1])
-    box2_area = (box2[2] - box2[0]) * (box2[3] - box2[1])
-
-    union_area = box1_area + box2_area - inter_area
-    if union_area <= 0:
-        return 0.0
-    return inter_area / union_area
-
-
-def decode_yolo_predictions(
-    raw_output: np.ndarray,
-    conf_threshold: float = 0.45,
-    iou_threshold: float = 0.50,
-    img_size: Tuple[int, int] = (640, 640)
-) -> List[Dict[str, Any]]:
-    """
-    Decodes raw anchor-free YOLO predictions [1, 8, 8400] into bounding boxes,
-    applies confidence thresholding, and performs Non-Maximum Suppression (NMS).
-    Each column of the raw prediction contains:
-      [0]: x_center (normalized)
-      [1]: y_center (normalized)
-      [2]: width    (normalized)
-      [3]: height   (normalized)
-      [4]: class 0 (D00_longitudinal_crack) score
-      [5]: class 1 (D10_transverse_crack) score
-      [6]: class 2 (D20_alligator_crack) score
-      [7]: class 3 (D40_pothole) score
-    """
-    # Transpose [1, 8, 8400] -> [8400, 8]
-    predictions = raw_output[0].T
-
-    boxes = predictions[:, :4]
-    class_scores = predictions[:, 4:]
-
-    # Best class score and class ID per candidate anchor
-    max_scores = np.max(class_scores, axis=1)
-    class_ids = np.argmax(class_scores, axis=1)
-
-    # Confidence Threshold Filter
-    mask = max_scores >= conf_threshold
-    filtered_boxes = boxes[mask]
-    filtered_scores = max_scores[mask]
-    filtered_class_ids = class_ids[mask]
-
-    if len(filtered_boxes) == 0:
-        return []
-
-    # Convert [xc, yc, w, h] to pixel coordinates [x1, y1, x2, y2]
-    img_w, img_h = img_size
-    decoded_boxes = []
-    for box in filtered_boxes:
-        xc, yc, w, h = box
-        x1 = max(0.0, (xc - w / 2.0) * img_w)
-        y1 = max(0.0, (yc - h / 2.0) * img_h)
-        x2 = min(float(img_w), (xc + w / 2.0) * img_w)
-        y2 = min(float(img_h), (yc + h / 2.0) * img_h)
-        decoded_boxes.append([x1, y1, x2, y2])
-
-    decoded_boxes = np.array(decoded_boxes)
-
-    # Sort descending by confidence score
-    order = np.argsort(filtered_scores)[::-1]
-    keep = []
-
-    while len(order) > 0:
-        current_idx = order[0]
-        keep.append(current_idx)
-        if len(order) == 1:
-            break
-
-        remaining_indices = order[1:]
-        ious = np.array([compute_iou(decoded_boxes[current_idx], decoded_boxes[idx]) for idx in remaining_indices])
-        order = remaining_indices[ious < iou_threshold]
-
-    results = []
-    for idx in keep:
-        results.append({
-            'class_id': int(filtered_class_ids[idx]),
-            'confidence': float(filtered_scores[idx]),
-            'bbox': [round(coord, 2) for coord in decoded_boxes[idx].tolist()]
-        })
-
-    return results
 
 
 def validate_metadata(metadata_path: Path) -> Dict[str, Any]:
@@ -171,7 +84,7 @@ def validate_onnx_session_if_present(model_path: Path) -> bool:
         return True
 
     log_info(f"Local ONNX binary detected at {model_path}. Loading ONNX Runtime CPU session...")
-    
+
     if HAS_ONNX_PROTO:
         model_proto = onnx.load(str(model_path))
         onnx.checker.check_model(model_proto)
@@ -200,7 +113,7 @@ def validate_onnx_session_if_present(model_path: Path) -> bool:
     # Execute dummy forward pass
     dummy = np.random.uniform(0.0, 1.0, (1, 3, 640, 640)).astype(np.float32)
     t0 = time.perf_counter()
-    res = sess.run(None, {inp.name: dummy})
+    sess.run(None, {inp.name: dummy})
     latency_ms = (time.perf_counter() - t0) * 1000.0
 
     log_pass(f"ONNX CPU forward inference executed in {latency_ms:.2f} ms.")
@@ -293,7 +206,7 @@ def main() -> int:
         print(" ALL ONNX & EDGE INFERENCE VALIDATIONS PASSED!")
         print("==================================================\033[0m")
         return 0
-    except Exception as e:
+    except (FileNotFoundError, ValueError, RuntimeError, OSError) as e:
         log_fail(f"Validation failed with error: {e}")
         print("\n\033[91m==================================================")
         print(" ONNX VALIDATION FAILED.")

@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn test_velopath_process_frame_ffi() {
-        assert_eq!(velopath_engine_version(), 210);
+        assert_eq!(velopath_engine_version(), 220);
 
         let rgb = vec![128u8; 64 * 64 * 3];
         let mut out = ProcessFrameOutput {

@@ -13,9 +13,7 @@ Validates:
 
 import math
 import sys
-import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
 import numpy as np
 
 # Ensure repository root, src, and script dir are on path
@@ -26,10 +24,10 @@ sys.path.insert(0, str(repo_root / "src"))
 sys.path.insert(0, str(repo_root))
 
 try:
-    from tracker import HazardTracker, TrackState
+    from tracker import HazardTracker
     from surface_filter import RoadSurfaceContextFilter
 except ImportError:
-    from road_damage.models.tracker import HazardTracker, TrackState
+    from road_damage.models.tracker import HazardTracker
     from road_damage.models.surface_filter import RoadSurfaceContextFilter
 
 
@@ -182,7 +180,7 @@ def simulate_realistic_road_video_tracking() -> bool:
         log_fail(f"Duplicate Incident Logging Violation! Expected 2 incidents, got {len(all_logged_incidents)}")
         return False
 
-    log_pass(f"Realistic road video sequence tracking passed: 2 distinct hazards tracked smoothly with 0 duplicates.")
+    log_pass("Realistic road video sequence tracking passed: 2 distinct hazards tracked smoothly with 0 duplicates.")
     log_pass("Track ID 1 successfully preserved across 2-frame dropout and camera vibration.")
     return True
 
@@ -200,7 +198,7 @@ def benchmark_road_surface_filter_safety() -> bool:
       5. Tree Canopy Dappled Shadows (complex optical patterns)
       6. Night Low-Light with Vehicle Headlight Beam Cone
       7. Noisy Low-Cost Camera Sensor (high ISO noise grain)
-    
+
     Safety Guarantee:
       The filter must achieve ZERO percent false suppression for genuine road damage
       across all 4 classes: D00 (0), D10 (1), D20 (2), D40 (3).

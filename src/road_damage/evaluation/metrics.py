@@ -99,10 +99,7 @@ class ModelEvaluator:
         maps_per_class = box_metrics.maps if hasattr(box_metrics, "maps") else []
 
         for cid, cname in self.CLASS_NAMES.items():
-            if len(maps_per_class) > cid:
-                c_map = float(maps_per_class[cid])
-            else:
-                c_map = 0.0
+            c_map = float(maps_per_class[cid]) if len(maps_per_class) > cid else 0.0
 
             p_val = float(box_metrics.p[cid]) if hasattr(box_metrics, "p") and len(box_metrics.p) > cid else mean_p
             r_val = float(box_metrics.r[cid]) if hasattr(box_metrics, "r") and len(box_metrics.r) > cid else mean_r
@@ -140,6 +137,11 @@ class ModelEvaluator:
         """
         Measures pure model inference latency and FPS across available hardware devices.
         """
+        if num_runs < 1:
+            raise ValueError(f"num_runs must be >= 1, got {num_runs}")
+        if imgsz < 1:
+            raise ValueError(f"imgsz must be >= 1, got {imgsz}")
+
         benchmarks: Dict[str, Optional[float]] = {
             "gpu_latency_ms": None,
             "gpu_fps": None,
@@ -164,11 +166,11 @@ class ModelEvaluator:
                 torch.cuda.synchronize()
                 elapsed = time.perf_counter() - start
 
-                latency_ms = (elapsed / num_runs) * 1000.0
+                latency_ms = max(1e-6, (elapsed / num_runs) * 1000.0)
                 fps = 1000.0 / latency_ms
                 benchmarks["gpu_latency_ms"] = round(latency_ms, 2)
                 benchmarks["gpu_fps"] = round(fps, 1)
-            except Exception as e:
+            except (RuntimeError, OSError, ValueError) as e:
                 print(f"Notice: GPU benchmark skipped: {e}")
 
         # 2. CPU Benchmark
@@ -184,11 +186,11 @@ class ModelEvaluator:
                 _ = self.model(dummy_img, verbose=False)
             elapsed = time.perf_counter() - start
 
-            latency_ms = (elapsed / cpu_runs) * 1000.0
+            latency_ms = max(1e-6, (elapsed / cpu_runs) * 1000.0)
             fps = 1000.0 / latency_ms
             benchmarks["cpu_latency_ms"] = round(latency_ms, 2)
             benchmarks["cpu_fps"] = round(fps, 1)
-        except Exception as e:
+        except (RuntimeError, OSError, ValueError) as e:
             print(f"Notice: CPU benchmark skipped: {e}")
 
         return benchmarks

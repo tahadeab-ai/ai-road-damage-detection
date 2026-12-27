@@ -3,7 +3,6 @@ Training pipeline orchestration for Road Damage Detection.
 Integrates VRAM auto-adaptation, smoke testing, AMP, and decoupled YAML configuration.
 """
 
-import os
 from pathlib import Path
 from typing import Any, Dict, Optional
 import yaml

@@ -4,14 +4,12 @@ Handles official country subsets, checksum verification, and structured unpackin
 """
 
 import hashlib
-import os
 from pathlib import Path
-import shutil
 import stat
 import sys
 import tarfile
-from typing import Dict, List, Optional
-import urllib.request
+import tempfile
+from typing import Dict, Optional
 import zipfile
 
 import requests
@@ -101,23 +99,36 @@ class RDDDatasetDownloader:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         print(f"Downloading {url} -> {output_path}...")
 
-        response = requests.get(url, stream=True, timeout=60)
-        response.raise_for_status()
+        response_tmp: Optional[Path] = None
+        try:
+            with requests.get(url, stream=True, timeout=60) as response:
+                response.raise_for_status()
+                total_size = int(response.headers.get("content-length", 0))
+                chunk_size = 1024 * 1024  # 1MB chunks
 
-        total_size = int(response.headers.get("content-length", 0))
-        chunk_size = 1024 * 1024  # 1MB chunks
+                with tempfile.NamedTemporaryFile(
+                    dir=str(output_path.parent),
+                    prefix=f".{output_path.name}.",
+                    suffix=".tmp",
+                    delete=False,
+                ) as f, tqdm(
+                    desc=output_path.name,
+                    total=total_size,
+                    unit="B",
+                    unit_scale=True,
+                    unit_divisor=1024,
+                ) as bar:
+                    response_tmp = Path(f.name)
+                    for chunk in response.iter_content(chunk_size=chunk_size):
+                        if chunk:
+                            f.write(chunk)
+                            bar.update(len(chunk))
 
-        with open(output_path, "wb") as f, tqdm(
-            desc=output_path.name,
-            total=total_size,
-            unit="B",
-            unit_scale=True,
-            unit_divisor=1024,
-        ) as bar:
-            for chunk in response.iter_content(chunk_size=chunk_size):
-                if chunk:
-                    f.write(chunk)
-                    bar.update(len(chunk))
+            response_tmp.replace(output_path)
+            response_tmp = None
+        finally:
+            if response_tmp is not None and response_tmp.exists():
+                response_tmp.unlink(missing_ok=True)
 
         return output_path
 
