@@ -251,16 +251,33 @@ void main() {
           await tester.tap(tools);
           await tester.pumpAndSettle();
           final option = find.byKey(const ValueKey('inspection-option-bench'));
+          final modal = find.byType(ListView);
+          expect(modal, findsOneWidget);
+          final scrollable = find.descendant(
+            of: modal,
+            matching: find.byType(Scrollable),
+          );
+          expect(scrollable, findsOneWidget);
           await tester.scrollUntilVisible(option, 80,
-              scrollable: find.descendant(
-                of: find.byType(ListView),
-                matching: find.byType(Scrollable),
-              ));
+              maxScrolls: 20, scrollable: scrollable);
+          expect(option, findsOneWidget);
           expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
           expect(Directionality.of(tester.element(option)),
               arabic ? TextDirection.rtl : TextDirection.ltr);
           expect(calls, ['stream']);
           await _capture(tester, '$label-tools');
+
+          // Default widget-test font metrics can make a visible row taller
+          // than the modal viewport. Merely finding it does not prove its
+          // center is tappable. Center the same row once, then prove the hit.
+          await Scrollable.ensureVisible(tester.element(option), alignment: 0.5);
+          await tester.pumpAndSettle();
+          expect(option, findsOneWidget);
+          final center = tester.getCenter(option);
+          expect(tester.getRect(modal).contains(center), isTrue);
+          expect(viewport.contains(center), isTrue);
+          expect(option.hitTestable(), findsOneWidget);
+          expect(calls, ['stream']);
           await tester.tap(option);
           await tester.pumpAndSettle();
           expect(calls, ['stream', 'bench']);
