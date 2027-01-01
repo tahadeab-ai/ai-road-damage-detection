@@ -2,7 +2,7 @@ name: VeloPath cockpit synthetic layout and interaction qualification (stacked P
 
 on:
   push:
-    branches: ['qual/velopath-cockpit-pr32-161f09d2-v1']
+    branches: ['qual/velopath-cockpit-pr32-90698969-v1']
     paths: ['.github/workflows/velopath-cockpit-qualification.yml']
 
 permissions:
@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   qualify:
-    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-cockpit-pr32-161f09d2-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-cockpit-pr32-90698969-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: velopath-cockpit-pr32-161f09d2-v1
+      group: velopath-cockpit-pr32-90698969-v1
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -33,8 +33,8 @@ jobs:
               return subprocess.check_output(["git",*args],text=True).strip()
           def need(ok):
               if not ok: raise ValueError("Exact frame qualification source HOLD")
-          base="161f09d2683f6b33b5f2f0eff249e4d89c741a8e"
-          branch="refs/heads/qual/velopath-cockpit-pr32-161f09d2-v1"
+          base="906989692231821c6504bc5a25063d237212ffc5"
+          branch="refs/heads/qual/velopath-cockpit-pr32-90698969-v1"
           workflow=".github/workflows/velopath-cockpit-qualification.yml"
           head=git("rev-parse","HEAD")
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
@@ -44,8 +44,8 @@ jobs:
           need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
           need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
           allowed={"mobile_app/test/widget_test.dart":"M",".github/workflows/velopath-cockpit-qualification.yml":"M"}
-          preimages={"mobile_app/test/widget_test.dart":"47d2f9fe89299e87131eb6cf21121e78f12ad06a",".github/workflows/velopath-cockpit-qualification.yml":"9ca771e9c4005190431cc3323625c989e106088b"}
-          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c9c4f067b60b012b8805d9520d43d9a916ea18de","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"40fbe41a40c8e0e527fdfcf835b5772298241ff5","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2","mobile_app/test/frame_ownership_test.dart":"6ab9fd7a669db2d6df6bfa232e1396537a9a1b01","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"29f1aef9a789a9b2424c3e4d372f065fb5bbd774","mobile_app/test/widget_test.dart":"dd9c851d6da000d9e0ebca2661dbe252d2a0981e","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764"}
+          preimages={"mobile_app/test/widget_test.dart":"dd9c851d6da000d9e0ebca2661dbe252d2a0981e",".github/workflows/velopath-cockpit-qualification.yml":"93fbd77f87bb2f5421315cf49020d95a3b6ef8fa"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c9c4f067b60b012b8805d9520d43d9a916ea18de","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"40fbe41a40c8e0e527fdfcf835b5772298241ff5","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2","mobile_app/test/frame_ownership_test.dart":"6ab9fd7a669db2d6df6bfa232e1396537a9a1b01","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"29f1aef9a789a9b2424c3e4d372f065fb5bbd774","mobile_app/test/widget_test.dart":"84bc3d4f7af67bbc1c934e01ba1772c99c033dff","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764"}
           need(len(allowed)==2 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
           need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
           for path,digest in preimages.items():
@@ -258,6 +258,10 @@ jobs:
           known_failures=[]
           errors=0
           prints=0
+          stale_case=("test/widget_test.dart","Widget & CustomPainter Tests stale paused modal still requests explicit pause before review",False)
+          stale_prefix="VELOPATH_STALE_MODAL_STAGE_"
+          stale_expected=["PAUSED_READY","MODAL_OPEN","SAME_MODAL_STREAMING","REVIEW_TOUCH_READY","PAUSE_BEFORE_REVIEW"]
+          stale_observed=[]
           for row in records:
               if row["type"]=="testStart":
                   test=row.get("test",{})
@@ -294,10 +298,19 @@ jobs:
               elif row["type"]=="print":
                   need(type(row.get("testID")) is int and row["testID"] in starts and type(row.get("message")) is str,"PRINT_SCOPE")
                   prints+=1
+                  message=row["message"]
+                  if message.startswith(stale_prefix):
+                      need(starts[row["testID"]]==stale_case and row["testID"] not in finished,"STALE_STAGE_SCOPE")
+                      stage=message[len(stale_prefix):]
+                      need(len(stale_observed)<len(stale_expected) and stage==stale_expected[len(stale_observed)],"STALE_STAGE_ORDER")
+                      stale_observed.append(stage)
+          last_stage=stale_observed[-1] if stale_observed else "NONE"
+          print(f"VELOPATH_COCKPIT_STALE_MODAL_DIAGNOSTIC completed={len(stale_observed)} last={last_stage}")
           for path,name,result,skipped in known_failures[:20]:
               print("VELOPATH_COCKPIT_SYNTHETIC_TEST_HOLD "+json.dumps({"suite":path,"name":name,"result":result,"skipped":skipped},separators=(",",":")))
           print(f"VELOPATH_COCKPIT_REPORT_DIAGNOSTIC ERRORS={errors} PRINTS={prints} VISIBLE_DONE={sum(not h for h in finished.values())} HIDDEN_DONE={sum(finished.values())}")
           need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
+          need(stale_observed==stale_expected,"STALE_STAGE_RECEIPT")
           visible={(starts[i][0],starts[i][1]) for i in finished if not finished[i]}
           hidden={(starts[i][0],starts[i][1]) for i in finished if finished[i]}
           wanted={(path,name) for path,names in expected.items() for name in names}
@@ -323,7 +336,7 @@ jobs:
           screens=root/"screens"
           expected=["en-light-cockpit.png","en-light-tools.png","en-dark-cockpit.png","en-dark-tools.png","ar-light-cockpit.png","ar-light-tools.png","ar-dark-cockpit.png","ar-dark-tools.png"]
           assert len(expected)==8 and {p.name for p in screens.iterdir()}==set(expected)
-          report={"head":git("rev-parse","HEAD"),"parent":"161f09d2683f6b33b5f2f0eff249e4d89c741a8e","scope":"Actual synthetic Flutter widget renders; Cairo OFL fixture-only font, no physical camera or model, not Android system typography.","font":{"source":"https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo","sha256":"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964","license":"OFL-1.1","license_sha256":"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9"},"screenshots":[]}
+          report={"head":git("rev-parse","HEAD"),"parent":"906989692231821c6504bc5a25063d237212ffc5","scope":"Actual synthetic Flutter widget renders; Cairo OFL fixture-only font, no physical camera or model, not Android system typography.","font":{"source":"https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo","sha256":"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964","license":"OFL-1.1","license_sha256":"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9"},"screenshots":[]}
           for name in sorted(expected):
               p=screens/name
               info=p.lstat()
@@ -357,14 +370,14 @@ jobs:
       - name: Retain only eight synthetic screenshots and receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: velopath-cockpit-synthetic-pr32-161f09d2-v1
+          name: velopath-cockpit-synthetic-pr32-90698969-v1
           path: ${{ runner.temp }}/velopath-cockpit-visual/screens/*
           if-no-files-found: error
           retention-days: 1
       - name: Retain only reviewed formatted source and receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: velopath-cockpit-formatted-pr32-161f09d2-v1
+          name: velopath-cockpit-formatted-pr32-90698969-v1
           path: ${{ runner.temp }}/velopath-cockpit-visual/formatted-source/*
           if-no-files-found: error
           retention-days: 1

@@ -50,14 +50,10 @@ Future<void> _capture(WidgetTester tester, String name) async {
   expect(tester.takeException(), isNull);
 }
 
-Widget _hud(DetectionState state, List<String> calls, {bool dark = true}) =>
-    RepaintBoundary(
-      key: _captureKey,
-      child: MaterialApp(
-      theme: _theme(dark),
-      home: Scaffold(
-        body: CameraHudOverlay(
-          state: state,
+Widget _hud(DetectionState state, List<String> calls,
+    {bool dark = true, ValueNotifier<DetectionState>? liveState}) {
+  Widget content(DetectionState current) => CameraHudOverlay(
+          state: current,
           onToggleStreaming: () => calls.add('stream'),
           onPauseInspection: () => calls.add('pause'),
           onToggleMute: () => calls.add('mute'),
@@ -67,12 +63,31 @@ Widget _hud(DetectionState state, List<String> calls, {bool dark = true}) =>
           onToggleBenchMode: () => calls.add('bench'),
           onToggleRoadGate: () => calls.add('gate'),
           onCycleSampleTest: () => calls.add('sample'),
-        ),
+        );
+  return RepaintBoundary(
+    key: _captureKey,
+    child: MaterialApp(
+      theme: _theme(dark),
+      home: Scaffold(
+        body: liveState == null
+            ? content(state)
+            : ValueListenableBuilder<DetectionState>(
+                valueListenable: liveState,
+                builder: (context, current, child) => content(current),
+              ),
       ),
-      ),
-    );
+    ),
+  );
+}
 
 DetectionState _ready() => DetectionState.initial().copyWith(isInitialized: true);
+
+// Official file reporter captures only these fixed fixture stages. The
+// workflow reports the validated prefix, never a raw test failure message.
+void _staleStage(String stage) {
+  // ignore: avoid_print
+  print('VELOPATH_STALE_MODAL_STAGE_$stage');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -214,22 +229,57 @@ void main() {
     testWidgets('stale paused modal still requests explicit pause before review',
         (tester) async {
       final calls = <String>[];
-      await tester.pumpWidget(_hud(_ready().copyWith(isStreaming: false), calls));
-      await tester.tap(find.byKey(const ValueKey('inspection-tools')));
+      final live = ValueNotifier<DetectionState>(_ready().copyWith(isStreaming: false));
+      addTearDown(live.dispose);
+      await tester.pumpWidget(_hud(live.value, calls, liveState: live));
+      final hud = find.byType(CameraHudOverlay, skipOffstage: false);
+      expect(hud, findsOneWidget);
+      final hudElement = tester.element(hud);
+      expect(tester.widget<CameraHudOverlay>(hud).state.isStreaming, isFalse);
+      final tools = find.byKey(const ValueKey('inspection-tools'));
+      await tester.ensureVisible(tools);
+      await tester.pump();
+      expect(tools.hitTestable(), findsOneWidget);
+      _staleStage('PAUSED_READY');
+
+      await tester.tap(tools);
       await tester.pumpAndSettle();
-      // State can change while the modal is visible; its old callback may
-      // still be used. Opening review must never toggle a stopped source on.
-      await tester.pumpWidget(_hud(_ready().copyWith(isStreaming: true), calls));
+      final modal = find.byType(ListView);
+      expect(modal, findsOneWidget);
+      final modalElement = tester.element(modal);
+      expect(calls, isEmpty);
+      _staleStage('MODAL_OPEN');
+
+      // Update the same route and HUD element just as a state listener would.
+      // Never replace the MaterialApp/Navigator while the old sheet is open.
+      live.value = live.value.copyWith(isStreaming: true);
       await tester.pumpAndSettle();
+      expect(hud, findsOneWidget);
+      expect(identical(tester.element(hud), hudElement), isTrue);
+      expect(tester.widget<CameraHudOverlay>(hud).state.isStreaming, isTrue);
+      expect(modal, findsOneWidget);
+      expect(identical(tester.element(modal), modalElement), isTrue);
+      expect(calls, isEmpty);
+      _staleStage('SAME_MODAL_STREAMING');
+
       final analytics = find.byKey(const ValueKey('inspection-option-analytics'));
-      await tester.scrollUntilVisible(analytics, 150,
-          scrollable: find.descendant(
-            of: find.byType(ListView), matching: find.byType(Scrollable),
-          ));
+      final scrollable = find.descendant(
+        of: modal, matching: find.byType(Scrollable),
+      );
+      expect(scrollable, findsOneWidget);
+      await tester.scrollUntilVisible(analytics, 150, scrollable: scrollable);
+      await tester.ensureVisible(analytics);
+      await tester.pumpAndSettle();
+      expect(analytics.hitTestable(), findsOneWidget);
+      expect(calls, isEmpty);
+      _staleStage('REVIEW_TOUCH_READY');
+
       await tester.tap(analytics);
       await tester.pumpAndSettle();
+      expect(modal, findsNothing);
       expect(calls, ['pause', 'analytics']);
       expect(tester.takeException(), isNull);
+      _staleStage('PAUSE_BEFORE_REVIEW');
     });
 
     testWidgets('missing fix and sample preview do not imply safe road or recorded evidence',
