@@ -88,7 +88,8 @@ class DetectionState extends Equatable {
       totalLoggedCount: 0,
       isMuted: false,
       isTorchOn: false,
-      isRoadDetected: true,
+      // No live frame result has been accepted at initialization.
+      isRoadDetected: false,
       sceneStateIndex: 0,
       maxSeverityScore: 0.0,
       sceneStatusText: 'ROAD SCANNING',

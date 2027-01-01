@@ -1,0 +1,370 @@
+name: VeloPath cockpit synthetic layout and interaction qualification (stacked PR32)
+
+on:
+  push:
+    branches: ['qual/velopath-cockpit-pr32-f04ee756-v3']
+    paths: ['.github/workflows/velopath-cockpit-qualification.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-cockpit-pr32-f04ee756-v3' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: velopath-cockpit-pr32-f04ee756-v3
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact direct candidate and first branch push
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -I - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          def need(ok):
+              if not ok: raise ValueError("Exact frame qualification source HOLD")
+          base="f04ee7562d03a7f064418582ec59cb9240d516b2"
+          branch="refs/heads/qual/velopath-cockpit-pr32-f04ee756-v3"
+          workflow=".github/workflows/velopath-cockpit-qualification.yml"
+          head=git("rev-parse","HEAD")
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          need(head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==f"{head} {base}")
+          need(event.get("before")=="0"*40 and event.get("after")==head and event.get("created") is True and event.get("deleted") is False and event.get("ref")==branch)
+          need(event.get("sender",{}).get("login")=="tahadeab-ai" and event.get("sender",{}).get("id")==298242713)
+          need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+          need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
+          allowed={"mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"M","mobile_app/test/widget_test.dart":"M","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"M",".github/workflows/velopath-cockpit-qualification.yml":"A","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"M","mobile_app/test/frame_ownership_test.dart":"M"}
+          preimages={"mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"c85b4b9d98a2c63562be4999acfd281f12bb081a","mobile_app/test/widget_test.dart":"45238ad8c9d5ec2dc13b82b11bd3a5d6f03338ca","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"c68e79d0aea37150a1c3cf993795c7d4b7befc8a","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"f0aa7fcc062fe1b047035b7bc4d1e8c89b1becbe","mobile_app/test/frame_ownership_test.dart":"8ef87e2da5b9124c330b7640862ff754b024d17f"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c9c4f067b60b012b8805d9520d43d9a916ea18de","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"40fbe41a40c8e0e527fdfcf835b5772298241ff5","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2","mobile_app/test/frame_ownership_test.dart":"6ab9fd7a669db2d6df6bfa232e1396537a9a1b01","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"29f1aef9a789a9b2424c3e4d372f065fb5bbd774","mobile_app/test/widget_test.dart":"47d2f9fe89299e87131eb6cf21121e78f12ad06a","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764"}
+          need(len(allowed)==6 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
+          for path,digest in preimages.items():
+              need(git("rev-parse",base+":"+path)==digest)
+          for path,status in allowed.items():
+              if status=="A": need(not git("ls-tree",base,path))
+          need(len(pins)==34)
+          for path,digest in pins.items():
+              p=Path(path)
+              need(p.is_file() and not p.is_symlink())
+              need(git("rev-parse","HEAD:"+path)==digest and git("hash-object","--no-filters",path)==digest)
+              if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
+          need(Path(workflow).is_file() and not Path(workflow).is_symlink() and git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
+          need(not git("status","--porcelain"))
+          print("VELOPATH_COCKPIT_EXACT_SOURCE_PASS paths=6 pins=34")
+          PY
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: false
+      - name: Format reviewed Dart sources and analyze without building
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          flutter --version --machine > "$RUNNER_TEMP/velopath-cockpit-flutter-version.json"
+          python3 -B -I - "$RUNNER_TEMP/velopath-cockpit-flutter-version.json" <<'PY'
+          import json,sys
+          info=json.load(open(sys.argv[1]))
+          assert info["frameworkVersion"]=="3.29.0"
+          assert info["frameworkRevision"]=="35c388afb57ef061d06a39b537336c87e0e3d1b1"
+          assert info["engineRevision"]=="f73bfc4522dd0bc87bbcdb4bb3088082755c5e87"
+          print("VELOPATH_COCKPIT_FLUTTER_SDK_PASS")
+          PY
+          timeout --signal=TERM --kill-after=15s 180s flutter pub get --enforce-lockfile
+          dart format lib/features/detection/presentation/widgets/camera_hud_overlay.dart test/widget_test.dart lib/features/detection/presentation/pages/driving_detector_screen.dart lib/features/detection/presentation/bloc/detection_state.dart test/frame_ownership_test.dart
+          dart format --output=none --set-exit-if-changed lib/features/detection/presentation/widgets/camera_hud_overlay.dart test/widget_test.dart lib/features/detection/presentation/pages/driving_detector_screen.dart lib/features/detection/presentation/bloc/detection_state.dart test/frame_ownership_test.dart
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          git diff --cached --exit-code
+          timeout --signal=TERM --kill-after=15s 180s flutter analyze --no-pub
+          python3 -B -I - <<'PY'
+          import subprocess
+          paths=["mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart","mobile_app/test/widget_test.dart","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart","mobile_app/test/frame_ownership_test.dart"]
+          changed=set(subprocess.check_output(["git","diff","--name-status","--no-renames"],text=True).splitlines())
+          assert changed <= {"M\t"+p for p in paths}
+          print("VELOPATH_COCKPIT_FORMAT_ANALYZE_SCOPE_PASS")
+          PY
+      - name: Fetch only exact OFL Cairo fixture font and license (not app font)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/velopath-cockpit-visual"
+          test ! -e "$work"
+          test ! -L "$work"
+          mkdir -m 700 "$work"
+          mkdir -m 700 "$work/screens" "$work/fonts"
+          curl -q --noproxy '*' --proto '=https' --fail --silent --show-error --max-time 30 --max-filesize 700000 --output "$work/fonts/CairoFixture.ttf" 'https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf'
+          curl -q --noproxy '*' --proto '=https' --fail --silent --show-error --max-time 30 --max-filesize 8192 --output "$work/fonts/OFL.txt" 'https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo/OFL.txt'
+          python3 -B -I - <<'PY'
+          import hashlib,os,stat
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"velopath-cockpit-visual/fonts"
+          expected={"CairoFixture.ttf":(599548,"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964"),"OFL.txt":(4473,"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9")}
+          for name,(size,digest) in expected.items():
+              p=root/name
+              assert stat.S_ISREG(p.lstat().st_mode) and p.stat().st_size==size
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==digest
+          assert (root/"CairoFixture.ttf").read_bytes()[:4]==b"\x00\x01\x00\x00"
+          print("VELOPATH_COCKPIT_FIXTURE_FONT_OFL_EXACT_PASS")
+          PY
+      - name: Execute exact ten cockpit and painter synthetic Flutter tests
+        env:
+          VELOPATH_UI_FIXTURE_DIR: ${{ runner.temp }}/velopath-cockpit-visual/screens
+          VELOPATH_UI_FIXTURE_FONT: ${{ runner.temp }}/velopath-cockpit-visual/fonts/CairoFixture.ttf
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import json,os,selectors,signal,subprocess,time
+          from pathlib import Path
+          def need(ok,stage):
+              if not ok:
+                  print("VELOPATH_COCKPIT_FILE_REPORT_HOLD_"+stage,flush=True)
+                  raise SystemExit(1)
+          report=Path(os.environ["RUNNER_TEMP"])/"velopath-cockpit-file-reporter.jsonl"
+          need(not report.exists() and not report.is_symlink(),"REPORT_EXISTS")
+          cap=4194304
+          buffers={"STDOUT":bytearray(),"STDERR":bytearray()}
+          cmd=["flutter","test","--no-pub","--reporter=silent","--file-reporter=json:"+str(report)]
+          process=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+          # Keep the direct child unreaped while any group signal is possible.
+          # waitid(WNOWAIT) observes exit without releasing its PID anchor.
+          deadline=time.monotonic()+420
+          selector=selectors.DefaultSelector()
+          selector.register(process.stdout,selectors.EVENT_READ,"STDOUT")
+          selector.register(process.stderr,selectors.EVENT_READ,"STDERR")
+          failure=None
+          cleanup="UNVERIFIED"
+          def exited():
+              status=os.waitid(os.P_PID,process.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)
+              if status is None: return False
+              if status.si_pid!=process.pid: raise RuntimeError("unexpected child receipt")
+              return True
+          try:
+              while True:
+                  if time.monotonic()>=deadline:
+                      failure="DEADLINE"; break
+                  if report.is_symlink() or (report.exists() and (not report.is_file() or report.stat().st_size>cap)):
+                      failure="REPORT_CAP"; break
+                  child_exited=exited()
+                  if not selector.get_map() and child_exited: break
+                  for key,_ in selector.select(timeout=0.1):
+                      chunk=os.read(key.fileobj.fileno(),65536)
+                      if not chunk:
+                          selector.unregister(key.fileobj); continue
+                      data=buffers[key.data]
+                      if len(data)+len(chunk)>cap:
+                          failure=key.data+"_CAP"; break
+                      data.extend(chunk)
+                  if failure: break
+          except (OSError,RuntimeError):
+              failure="CHILD_OBSERVATION"
+          finally:
+              selector.close()
+              # No poll()/wait() has occurred. Signal only the still-live,
+              # exactly retained process whose session/group are its own PID.
+              if failure:
+                  try:
+                      if not exited():
+                          if os.getpgid(process.pid)==process.pid and os.getsid(process.pid)==process.pid:
+                              if not exited():
+                                  os.killpg(process.pid,signal.SIGKILL)
+                      # A root that already exited is never used to authorize a signal.
+                  except (OSError,RuntimeError):
+                      pass
+              # No group signal is permitted after this first possible reap.
+              try:
+                  process.wait(timeout=10 if failure else max(0.001,deadline-time.monotonic()))
+                  try:
+                      os.killpg(process.pid,0) # non-signalling absence probe only
+                  except ProcessLookupError:
+                      cleanup="GROUP_ABSENT"
+                  except OSError:
+                      cleanup="GROUP_UNVERIFIED"
+                  else:
+                      cleanup="GROUP_PRESENT"
+              except (OSError,subprocess.TimeoutExpired):
+                  cleanup="ROOT_WAIT_UNVERIFIED"
+              process.stdout.close()
+              process.stderr.close()
+          print("VELOPATH_COCKPIT_CHILD_CLEANUP_"+cleanup,flush=True)
+          for stream,data in buffers.items():
+              counts={"BLANK":0,"ANSI":0,"JSON_OBJECT":0,"OTHER":0}
+              for line in data.splitlines():
+                  if not line.strip():
+                      counts["BLANK"]+=1
+                  elif b"\x1b" in line:
+                      counts["ANSI"]+=1
+                  else:
+                      try: parsed=json.loads(line)
+                      except (ValueError,UnicodeError): parsed=None
+                      counts["JSON_OBJECT" if type(parsed) is dict else "OTHER"]+=1
+              print(f"VELOPATH_COCKPIT_{stream}_DIAGNOSTIC BYTES={len(data)} ROWS={sum(counts.values())} "+ " ".join(f"{key}={value}" for key,value in counts.items()),flush=True)
+          print(f"VELOPATH_COCKPIT_FILE_REPORT_EXIT={process.returncode}",flush=True)
+          need(failure is None,failure or "PROCESS")
+          need(cleanup=="GROUP_ABSENT","CLEANUP")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          need(report.is_file() and not report.is_symlink() and 0<report.stat().st_size<=cap,"REPORT_BOUND")
+          raw=report.read_bytes()
+          need(raw.endswith(b"\n") and b"\r" not in raw,"REPORT_LINE_ENDINGS")
+          lines=raw[:-1].split(b"\n")
+          need(0<len(lines)<=1024 and all(0<len(x)<=65536 for x in lines),"REPORT_ROWS")
+          def unique(pairs):
+              out={}
+              for k,v in pairs:
+                  if k in out: raise ValueError("duplicate key")
+                  out[k]=v
+              return out
+          def bad_constant(_):
+              raise ValueError("non-JSON constant")
+          try: records=[json.loads(line.decode("utf-8","strict"),object_pairs_hook=unique,parse_constant=bad_constant) for line in lines]
+          except (ValueError,UnicodeError):
+              need(False,"REPORT_JSON")
+          allowed={"start","allSuites","suite","group","testStart","testDone","done","print","error"}
+          need(all(type(r) is dict and r.get("type") in allowed and type(r.get("time")) is int and r["time"]>=0 for r in records),"EVENT_TYPE")
+          need(records[0]["type"]=="start" and sum(r["type"]=="start" for r in records)==1,"START")
+          need(records[0].get("protocolVersion")=="0.1.1","PROTOCOL")
+          need(records[-1]["type"]=="done" and sum(r["type"]=="done" for r in records)==1,"DONE")
+          expected={"test/hazard_serialization_test.dart":["RoadHazard & DetectionResult Serialization Tests DetectionResult correctly converts to and from JSON","RoadHazard & DetectionResult Serialization Tests RoadHazard produces valid GeoJSON Point feature representation","RoadHazard & DetectionResult Serialization Tests RoadHazard correctly formats CSV row with standard header"],"test/scene_classifier_test.dart":["Flutter SceneClassifier Unit Tests Identifies road scene after consecutive consistent frames","Flutter SceneClassifier Unit Tests Single outlier frame does not flip state (hysteresis anti-jitter)","Flutter SceneClassifier Unit Tests Persistent non-road frames transition state and disable damage detection","Flutter SceneClassifier Unit Tests Periodic interval skips 4 out of 5 inference passes"],"test/nms_test.dart":["NmsUtils Unit Tests calculateIoU returns 1.0 for identical rectangles","NmsUtils Unit Tests calculateIoU returns 0.0 for completely disjoint rectangles","NmsUtils Unit Tests calculateIoU computes correct ratio for 50% overlapping boxes","NmsUtils Unit Tests performNMS suppresses highly overlapping same-class boxes","NmsUtils Unit Tests performNMS preserves co-located boxes of different classes"],"test/full_pipeline_inference_test.dart":["VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience ImageProcessor cameraImageToFloat32Array handles Samsung truncated semi-planar UV buffers without RangeError","VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience ImageProcessor handles single-plane NV21 camera frames safely","VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience model_manifest.json declares genuine RDD2022 4-class taxonomy and LiteRT shapes","VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience DetectionState copyWith handles frameCount and lastPipelineError diagnostics","VeloPath AI v2.2.1 Full Pipeline & Samsung YUV Resilience DetectionBloc initializes properly and processes camera frame with ticking FPS and frameCount"],"test/road_gate_and_locale_test.dart":["AppLanguageNotifier & Localization Tests Language switches cleanly between Arabic (RTL) and English (LTR)","Road Surface Binary Gate Tests Identifies neutral grey asphalt as valid road surface","Road Surface Binary Gate Tests Identifies high-saturation indoor wood/carpet as non-road"],"test/alert_cooldown_test.dart":["AlertCooldownManager Unit Tests Mute toggle flips state correctly","AlertCooldownManager Unit Tests Unconfirmed detections (streak < 3) do not trigger alerts","AlertCooldownManager Unit Tests Confirmed detections evaluate alerts without crashing","AlertCooldownManager Unit Tests reset retires a delayed second haptic"],"test/temporal_filter_test.dart":["TemporalFilter Unit Tests Single frame detection initializes new candidate track","TemporalFilter Unit Tests Consecutive frame detections confirm hazard after 3 frames","TemporalFilter Unit Tests EMA smoothing blends coordinates between consecutive frames","TemporalFilter Unit Tests Persistence buffer preserves tracks with decaying opacity on dropped frame"],"test/widget_test.dart":["Widget & CustomPainter Tests CameraHudOverlay shows speed and qualified processing estimate, with accessible pause","Widget & CustomPainter Tests Compact 200% inspection layout: English / light","Widget & CustomPainter Tests Compact 200% inspection layout: English / dark","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / light","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / dark","Widget & CustomPainter Tests review action requests explicit pause before opening records","Widget & CustomPainter Tests stale paused modal still requests explicit pause before review","Widget & CustomPainter Tests missing fix and sample preview do not imply safe road or recorded evidence","Widget & CustomPainter Tests BBoxOverlayPainter calculates correct pixel mapping across aspect ratios","Widget & CustomPainter Tests AppColors returns correct neon accents per defect class"],"test/tracker_test.dart":["Mobile HazardTracker Tests Tracks hazard across frames and logs incident once upon confirmation","Mobile HazardTracker Tests Surface filter suppresses detections above horizon and preserves high confidence","Mobile HazardTracker Tests InferenceEngine decodes raw 4-class tensor and filters properly","Mobile HazardTracker Tests IncidentManager records incidents without duplicates and tracks counts"],"test/github_update_service_test.dart":["installed version matches release metadata","settings reflects the build flag and model state in both themes","backup input preserves RGB planes, scale and opposite corners","only stable newer releases with same-repository APK links qualify","numeric ordering, skip and subsequent releases","disabled builds never make requests, enabled builds surface HTTP errors","registry backup rejects same-length corruption"],"test/frame_ownership_test.dart":["sample waits for live owner, then uses buffer without old effects","rapid sample cycling retires a delayed decoder without inference","sample result cannot publish under the next sample selection","threshold and gate edits retire old inference and affect the next frame","Stop and resume before drain cannot publish or write stale live results","camera source retirement rejects old-generation frames after resume","bench preview cannot dispatch alerts or write confirmed tracks","Stop during completed-frame snapshot prevents new history dispatch","already-dispatched write settles without reviving retired preview","close waits for native work drain before disposing engine","initial model completion cannot turn Stop back into streaming"],"test/camera_source_lifetime_test.dart":["resume waits for both old stop and disposal, then retires stale source","failed stop still attempts dispose and latches uncertainty","failed dispose permanently denies acquisition even on resume","queued retirements drain in order and cannot release another fence","close during pending retirement cannot be revived by a resume","retirement fence exists before even synchronous callbacks begin"]}
+          need(len(expected)==12 and sum(len(names) for names in expected.values())==66 and all(len(set(names))==len(names) for names in expected.values()),"EXPECTED_INPUT")
+          exact_paths={Path(path).resolve():path for path in expected}
+          setup_suites={"test/widget_test.dart","test/alert_cooldown_test.dart","test/full_pipeline_inference_test.dart"}
+          suites=[r for r in records if r["type"]=="suite"]
+          all_suites=[r for r in records if r["type"]=="allSuites"]
+          need(len(suites)==12 and len(all_suites)==1 and all_suites[0].get("count")==12,"SUITE_COUNT")
+          suite_ids={}
+          for row in suites:
+              suite=row.get("suite",{})
+              need(type(suite) is dict and type(suite.get("path")) is str and type(suite.get("id")) is int,"SUITE_SHAPE")
+              path=Path(suite["path"]).resolve()
+              need(path in exact_paths and suite["id"] not in suite_ids and exact_paths[path] not in suite_ids.values(),"SUITE_PATH")
+              suite_ids[suite["id"]]=exact_paths[path]
+          starts={}
+          finished={}
+          known_failures=[]
+          errors=0
+          prints=0
+          for row in records:
+              if row["type"]=="testStart":
+                  test=row.get("test",{})
+                  need(type(test) is dict,"TEST_START_SHAPE")
+                  i=test.get("id")
+                  name=test.get("name")
+                  suite_id=test.get("suiteID")
+                  need(type(i) is int and i not in starts and type(name) is str and type(suite_id) is int and suite_id in suite_ids,"TEST_START")
+                  path=suite_ids[suite_id]
+                  hidden=False
+                  if name not in expected[path]:
+                      hidden=True
+                      if name.startswith("loading "):
+                          need(Path(name[len("loading "):]).resolve()==Path(path).resolve(),"LOADING_PATH")
+                          name="loading"
+                      else:
+                          need(path in setup_suites and name in {"(setUpAll)","(tearDownAll)"},"UNEXPECTED_TEST")
+                  entry=(path,name,hidden)
+                  need(entry not in starts.values(),"DUPLICATE_TEST")
+                  starts[i]=entry
+              elif row["type"]=="testDone":
+                  i=row.get("testID")
+                  need(type(i) is int and i in starts and i not in finished and type(row.get("hidden")) is bool,"TEST_DONE")
+                  path,name,hidden=starts[i]
+                  need(row["hidden"]==hidden,"HIDDEN_CLASS")
+                  result=row.get("result")
+                  skipped=row.get("skipped")
+                  need(result in {"success","failure","error"} and type(skipped) is bool,"RESULT_TYPE")
+                  if result!="success" or skipped:
+                      known_failures.append((path,name,result,skipped))
+                  finished[i]=row["hidden"]
+              elif row["type"]=="error":
+                  errors+=1
+              elif row["type"]=="print":
+                  need(type(row.get("testID")) is int and row["testID"] in starts and type(row.get("message")) is str,"PRINT_SCOPE")
+                  prints+=1
+          for path,name,result,skipped in known_failures[:20]:
+              print("VELOPATH_COCKPIT_SYNTHETIC_TEST_HOLD "+json.dumps({"suite":path,"name":name,"result":result,"skipped":skipped},separators=(",",":")))
+          print(f"VELOPATH_COCKPIT_REPORT_DIAGNOSTIC ERRORS={errors} PRINTS={prints} VISIBLE_DONE={sum(not h for h in finished.values())} HIDDEN_DONE={sum(finished.values())}")
+          need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
+          visible={(starts[i][0],starts[i][1]) for i in finished if not finished[i]}
+          hidden={(starts[i][0],starts[i][1]) for i in finished if finished[i]}
+          wanted={(path,name) for path,names in expected.items() for name in names}
+          want_hidden={(path,"loading") for path in expected}|{(path,name) for path in setup_suites for name in ("(setUpAll)","(tearDownAll)")}
+          need(visible==wanted and len(visible)==66 and hidden==want_hidden and len(hidden)==18 and set(finished)==set(starts),"EXACT_TESTS")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          for path,name in sorted(visible):
+              print("VELOPATH_COCKPIT_TEST_PASS "+json.dumps({"suite":path,"name":name},separators=(",",":")))
+          print("VELOPATH_COCKPIT_ACTUAL_SYNTHETIC_TESTS_PASS visible=66 hidden=18")
+          PY
+
+      - name: Seal eight bounded actual widget captures and formatted source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,struct,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          root=Path(os.environ["RUNNER_TEMP"])/"velopath-cockpit-visual"
+          screens=root/"screens"
+          expected=["en-light-cockpit.png","en-light-tools.png","en-dark-cockpit.png","en-dark-tools.png","ar-light-cockpit.png","ar-light-tools.png","ar-dark-cockpit.png","ar-dark-tools.png"]
+          assert len(expected)==8 and {p.name for p in screens.iterdir()}==set(expected)
+          report={"head":git("rev-parse","HEAD"),"parent":"f04ee7562d03a7f064418582ec59cb9240d516b2","scope":"Actual synthetic Flutter widget renders; Cairo OFL fixture-only font, no physical camera or model, not Android system typography.","font":{"source":"https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo","sha256":"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964","license":"OFL-1.1","license_sha256":"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9"},"screenshots":[]}
+          for name in sorted(expected):
+              p=screens/name
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and 256<=info.st_size<=2097152
+              data=p.read_bytes()
+              assert len(data)==info.st_size and data[:16]==b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" and data[-8:-4]==b"IEND"
+              width,height=struct.unpack(">II",data[16:24])
+              assert (width,height)==(320,568)
+              digest=hashlib.sha256(data).hexdigest()
+              report["screenshots"].append({"file":name,"bytes":len(data),"sha256":digest,"width":width,"height":height,"text_scale":2})
+              print("VELOPATH_COCKPIT_ACTUAL_SYNTHETIC_SCREENSHOT "+name+" "+digest)
+          with (screens/"manifest.json").open("x",encoding="utf-8") as f: json.dump(report,f,indent=2)
+          paths=["mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart","mobile_app/test/widget_test.dart","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart","mobile_app/test/frame_ownership_test.dart"]
+          assert set(git("diff","--name-status","--no-renames").splitlines()) <= {"M\t"+p for p in paths}
+          assert not git("diff","--cached","--name-status")
+          assert not any(Path("mobile_app/build").rglob("*.apk"))
+          target=root/"formatted-source"
+          target.mkdir()
+          receipt={"head":git("rev-parse","HEAD"),"visible_tests":66,"hidden_tests":18,"scope":"Formatted reviewed Dart source only; stacked qualification, not production release","files":[]}
+          for path in paths:
+              source=Path(path)
+              assert source.is_file() and not source.is_symlink() and 0<source.stat().st_size<=65536
+              data=source.read_bytes()
+              name=source.name
+              with (target/name).open("xb") as f: f.write(data)
+              receipt["files"].append({"path":path,"file":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":git("hash-object","--no-filters",path)})
+          with (target/"manifest.json").open("x",encoding="utf-8") as f: json.dump(receipt,f,indent=2)
+          assert len(list(target.iterdir()))==6 and len(list(screens.iterdir()))==9
+          print("VELOPATH_COCKPIT_SCREENSHOT_SOURCE_RECEIPTS_PASS count=8 source=5")
+          PY
+      - name: Retain only eight synthetic screenshots and receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: velopath-cockpit-synthetic-pr32-f04ee756-v3
+          path: ${{ runner.temp }}/velopath-cockpit-visual/screens/*
+          if-no-files-found: error
+          retention-days: 1
+      - name: Retain only reviewed formatted source and receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: velopath-cockpit-formatted-pr32-f04ee756-v3
+          path: ${{ runner.temp }}/velopath-cockpit-visual/formatted-source/*
+          if-no-files-found: error
+          retention-days: 1

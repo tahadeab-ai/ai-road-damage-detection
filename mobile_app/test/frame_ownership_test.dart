@@ -298,11 +298,15 @@ void main() {
       () async {
     final f = _Fixture();
     addTearDown(f.cleanup);
+    expect(f.bloc.state.isRoadDetected, isFalse);
     await f.start();
+    expect(f.bloc.state.isRoadDetected, isFalse);
     final old = await f.nextFrame();
+    expect(f.bloc.state.isRoadDetected, isFalse);
     f.bloc.add(const ToggleDetectionStreaming(false));
     await _until(() => !f.bloc.state.isStreaming);
     expect(f.bloc.state.detections, isEmpty);
+    expect(f.bloc.state.isRoadDetected, isFalse);
     f.bloc.add(const ToggleDetectionStreaming(true));
     await _until(() => f.bloc.state.isStreaming);
     f.bloc.submitCameraFrame(_Frame());
@@ -311,12 +315,19 @@ void main() {
     old.result.complete([_hazard]);
     await _until(() => !f.bloc.isProcessingFrame);
     expect(f.bloc.state.detections, isEmpty);
+    expect(f.bloc.state.isRoadDetected, isFalse);
     expect(f.alerts, isEmpty);
     expect(f.repository.writes, isEmpty);
     final fresh = await f.nextFrame();
+    expect(f.bloc.state.isRoadDetected, isFalse);
     fresh.result.complete([_hazard]);
     await _until(() => !f.bloc.isProcessingFrame);
     expect(f.bloc.state.detections, [_hazard]);
+    expect(f.bloc.state.isRoadDetected, isTrue);
+    f.bloc.add(const ToggleDetectionStreaming(false));
+    await _until(() => !f.bloc.state.isStreaming);
+    expect(f.bloc.state.isRoadDetected, isFalse);
+    expect(f.bloc.state.detections, isEmpty);
   });
 
   test('camera source retirement rejects old-generation frames after resume',
