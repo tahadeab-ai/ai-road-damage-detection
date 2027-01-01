@@ -453,6 +453,14 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                             .read<DetectionBloc>()
                             .add(ToggleDetectionStreaming(!state.isStreaming));
                       },
+                      // A modal may outlive the state that opened it. Always
+                      // request an explicit pause before review, never toggle.
+                      // This dispatch does not claim that native work drained.
+                      onPauseInspection: () {
+                        context
+                            .read<DetectionBloc>()
+                            .add(const ToggleDetectionStreaming(false));
+                      },
                       onToggleMute: () {
                         context.read<DetectionBloc>().add(ToggleMuteAudio());
                       },
