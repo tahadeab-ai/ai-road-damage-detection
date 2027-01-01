@@ -53,18 +53,19 @@
   },
   "partitions": {
     "train": {
-      "strategy": "Geographic group split (Japan sub-prefectures + India urban sectors)",
+      "strategy": "Notebook: first 75% (rounded down) of shuffled individual records within each country; geographic disjointness not established",
       "split_ratio": 0.75
     },
     "val": {
-      "strategy": "Disjoint geographic evaluation regions (Czech test corridors + separate Japan prefectures)",
+      "strategy": "Notebook: next 15% (rounded down) of shuffled individual records within each country; geographic disjointness not established",
       "split_ratio": 0.15
     },
     "test": {
-      "strategy": "Independent hold-out test set with zero geographic overlap",
+      "strategy": "Notebook: remaining shuffled individual records within each country; geographic and sequence disjointness not established",
       "split_ratio": 0.10
     }
   },
+  "partition_provenance_note": "Describes the checked-in notebook (seed 42), not a verified historical training split or published model association. Records without retained target boxes are excluded by the notebook. Exact image/group membership, duplicate audit and model-linked evaluation evidence are not recorded here; actual leakage and clean-negative coverage of published models are unknown. Ratios are nominal.",
   "annotation_spec": {
     "format": "YOLO Darknet format (.txt file per .jpg)",
     "line_format": "<class_id> <x_center> <y_center> <width> <height>",
