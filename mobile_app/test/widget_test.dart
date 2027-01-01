@@ -18,7 +18,9 @@ const _fontFamily = 'CairoFixture';
 
 ThemeData _theme(bool dark) {
   final theme = dark ? AppTheme.darkTheme : ThemeData(useMaterial3: true);
-  if (!Platform.environment.containsKey('VELOPATH_UI_FIXTURE_DIR')) return theme;
+  if (!Platform.environment.containsKey('VELOPATH_UI_FIXTURE_DIR')) {
+    return theme;
+  }
   return theme.copyWith(
     textTheme: theme.textTheme.apply(fontFamily: _fontFamily),
     primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: _fontFamily),
