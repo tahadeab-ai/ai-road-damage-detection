@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+import 'dart:typed_data';
+import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,18 +27,107 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
   final VeloPathRustBridge _rustBridge = VeloPathRustBridge.instance;
 
   StreamSubscription<GpsData>? _gpsSubscription;
-  bool _isProcessingFrame = false;
+  Completer<void>? _worker;
+  Future<void>? _engineInitialization;
+  Future<void>? _closeFuture;
+  int _generation = 0;
+  bool _closing = false;
+  bool _cameraSourceActive = true;
   bool _isInitializing = false;
   DateTime _lastFrameTime = DateTime.now();
   int _rawFrameCounter = 0;
 
-  bool get isProcessingFrame => _isProcessingFrame;
+  final Future<void> Function(String, Int8List) _loadSampleInput;
+  final Future<String> Function(Int8List, DetectionResult) _captureSnapshot;
+  final Future<void> Function(List<TrackedDetection>, double, DateTime)
+      _evaluateAlerts;
+
+  bool get isProcessingFrame => _worker != null;
+
+  // Only the currently selected camera source can enqueue production frames.
+  // Stamp the source generation at enqueue, not after asynchronous handling.
+  void submitCameraFrame(CameraImage image) {
+    if (_closing ||
+        isClosed ||
+        !_cameraSourceActive ||
+        !state.isInitialized ||
+        !state.isStreaming ||
+        state.sampleTestMode != 0 ||
+        _worker != null) {
+      return;
+    }
+    add(ProcessCameraFrame(image, generation: _generation));
+  }
+
+  void setCameraSourceActive(bool active) {
+    if (_closing || isClosed || _cameraSourceActive == active) return;
+    _cameraSourceActive = active;
+    final generation = _invalidate();
+    add(CameraSourceChanged(generation, active));
+  }
+
+  int _invalidate() {
+    _temporalFilter.reset();
+    _alertManager.reset();
+    return ++_generation;
+  }
+
+  bool _current(int generation, Emitter<DetectionState> emit) =>
+      !_closing && !emit.isDone && generation == _generation;
+
+  Completer<void>? _acquire(int generation, Emitter<DetectionState> emit) {
+    if (!_current(generation, emit) || _worker != null) return null;
+    return _worker = Completer<void>();
+  }
+
+  void _release(Completer<void> owner) {
+    if (!identical(_worker, owner)) {
+      throw StateError('Inference worker ownership mismatch');
+    }
+    _worker = null;
+    owner.complete();
+  }
+
+  Future<void> _ensureEngine() {
+    if (tfliteEngine.isInitialized) return Future<void>.value();
+    return _engineInitialization ??=
+        Future<void>.sync(tfliteEngine.initialize).whenComplete(() {
+      _engineInitialization = null;
+    });
+  }
+
+  String _idleStatus(DetectionState current) =>
+      !current.isStreaming || !_cameraSourceActive
+          ? 'PAUSED'
+          : current.isBenchTestMode
+              ? 'BENCH TEST (PREVIEW ONLY)'
+              : 'ROAD SCANNING';
+
+  DetectionState _clearPreview(DetectionState current, String message) =>
+      current.copyWith(
+        detections: [],
+        trackedDetections: [],
+        criticalHazardAlert: () => null,
+        maxSeverityScore: 0,
+        isRoadDetected: false,
+        inferenceLatencyMs: 0,
+        fps: 0,
+        sceneStatusText: message,
+        lastPipelineError: () => null,
+      );
 
   DetectionBloc({
     required this.tfliteEngine,
     required this.gpsService,
     required this.hazardRepository,
-  }) : super(DetectionState.initial()) {
+    Future<void> Function(String, Int8List)? loadSampleInput,
+    Future<String> Function(Int8List, DetectionResult)? captureSnapshot,
+    Future<void> Function(List<TrackedDetection>, double, DateTime)?
+        evaluateAlerts,
+  })  : _loadSampleInput = loadSampleInput ?? _decodeSample,
+        _captureSnapshot = captureSnapshot ?? _saveSnapshot,
+        _evaluateAlerts = evaluateAlerts ?? _dispatchAlerts,
+        super(DetectionState.initial()) {
     on<InitializeDetectionSystem>(_onInitialize);
     on<ProcessCameraFrame>(_onProcessFrame);
     on<UpdateTelemetryData>(_onUpdateTelemetry);
@@ -49,26 +140,44 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     on<ToggleLanguageMode>(_onToggleLanguage);
     on<ResetHazardCounters>(_onResetCounters);
     on<CycleSampleTestMode>(_onCycleSampleTest);
+    on<CameraSourceChanged>(_onCameraSourceChanged);
+  }
+
+  void _onCameraSourceChanged(
+      CameraSourceChanged event, Emitter<DetectionState> emit) {
+    if (!_current(event.generation, emit)) return;
+    final next = state.copyWith(sampleTestMode: 0, sampleImagePath: () => null);
+    emit(_clearPreview(next, _idleStatus(next)));
   }
 
   void _onToggleBenchTest(
     ToggleBenchTestMode event,
     Emitter<DetectionState> emit,
   ) {
+    _invalidate();
     final nextBenchMode = !state.isBenchTestMode;
-    emit(state.copyWith(
+    final next = state.copyWith(
       isBenchTestMode: nextBenchMode,
-      isRoadGateEnabled: nextBenchMode ? false : true,
+      isRoadGateEnabled: !nextBenchMode,
       confidenceThreshold: nextBenchMode ? 0.12 : 0.20,
-      sceneStatusText: nextBenchMode ? 'BENCH TEST (GATE: OFF)' : 'OPTIMAL',
-    ));
+      sampleTestMode: 0,
+      sampleImagePath: () => null,
+    );
+    emit(_clearPreview(next, _idleStatus(next)));
   }
 
   void _onToggleRoadGate(
     ToggleRoadGateMode event,
     Emitter<DetectionState> emit,
   ) {
-    emit(state.copyWith(isRoadGateEnabled: !state.isRoadGateEnabled));
+    _invalidate();
+    emit(_clearPreview(
+        state.copyWith(
+          isRoadGateEnabled: !state.isRoadGateEnabled,
+          sampleTestMode: 0,
+          sampleImagePath: () => null,
+        ),
+        _idleStatus(state)));
   }
 
   void _onToggleLanguage(
@@ -82,107 +191,141 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     ResetHazardCounters event,
     Emitter<DetectionState> emit,
   ) {
+    _invalidate();
     _rawFrameCounter = 0;
-    emit(state.copyWith(
-      d00Count: 0,
-      d10Count: 0,
-      d20Count: 0,
-      d40Count: 0,
-      frameCount: 0,
-    ));
+    emit(_clearPreview(
+        state.copyWith(
+          d00Count: 0,
+          d10Count: 0,
+          d20Count: 0,
+          d40Count: 0,
+          frameCount: 0,
+          sampleTestMode: 0,
+          sampleImagePath: () => null,
+        ),
+        _idleStatus(state)));
   }
+
+  static Future<void> _decodeSample(String assetPath, Int8List buffer) async {
+    final byteData = await rootBundle.load(assetPath);
+    final bytes = byteData.buffer.asUint8List(
+      byteData.offsetInBytes,
+      byteData.lengthInBytes,
+    );
+    final codec = await ui.instantiateImageCodec(bytes,
+        targetWidth: 512, targetHeight: 512);
+    try {
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      try {
+        final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (rgba == null ||
+            image.width != 512 ||
+            image.height != 512 ||
+            rgba.lengthInBytes != 512 * 512 * 4) {
+          throw StateError('Sample image unavailable');
+        }
+        ImageProcessor.rgbaToInt8Tensor512(
+          rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes),
+          buffer,
+        );
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  static Future<String> _saveSnapshot(
+          Int8List buffer, DetectionResult detection) =>
+      SnapshotCaptureService.captureHazardSnapshotFromInt8(
+        int8Buffer: buffer,
+        detection: detection,
+      );
+
+  static Future<void> _dispatchAlerts(
+          List<TrackedDetection> tracks, double speed, DateTime timestamp) =>
+      AlertCooldownManager().evaluateAlerts(
+        detections: tracks,
+        currentSpeedKmh: speed,
+        timestamp: timestamp,
+      );
 
   Future<void> _onCycleSampleTest(
     CycleSampleTestMode event,
     Emitter<DetectionState> emit,
   ) async {
-    final int nextMode = (state.sampleTestMode + 1) % 3;
-    debugPrint('[SampleTestMode] Cycle triggered -> Mode $nextMode');
-
+    if (_closing) return;
+    final generation = _invalidate();
+    final nextMode = (state.sampleTestMode + 1) % 3;
     if (nextMode == 0) {
-      // Return to Live Camera feed
-      debugPrint('[SampleTestMode] Resuming LIVE CAMERA stream.');
-      emit(state.copyWith(
-        sampleTestMode: 0,
-        sampleImagePath: () => null,
-        sceneStatusText: 'OPTIMAL',
-        detections: [],
-        trackedDetections: [],
-        criticalHazardAlert: () => null,
-      ));
+      emit(_clearPreview(
+          state.copyWith(
+            sampleTestMode: 0,
+            sampleImagePath: () => null,
+          ),
+          _idleStatus(state)));
       return;
     }
-
-    final String assetPath = nextMode == 1
+    final assetPath = nextMode == 1
         ? 'assets/samples/sample_pothole.jpg'
         : 'assets/samples/sample_cracks.jpg';
-    final String modeLabel =
-        nextMode == 1 ? 'SAMPLE 1: POTHOLE (D40)' : 'SAMPLE 2: CRACKS (D00)';
+    final modeLabel = nextMode == 1 ? 'SAMPLE 1: POTHOLE' : 'SAMPLE 2: CRACKS';
 
-    try {
-      if (!tfliteEngine.isInitialized) {
-        await tfliteEngine.initialize();
-      }
-
-      final byteData = await rootBundle.load(assetPath);
-      final rawUint8 = byteData.buffer.asUint8List();
-
-      final codec = await ui.instantiateImageCodec(rawUint8,
-          targetWidth: 512, targetHeight: 512);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
-      final rgbaByteData =
-          await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-
-      if (rgbaByteData != null) {
-        final rgbaBytes = rgbaByteData.buffer.asUint8List();
-        final int8Buffer = tfliteEngine.reusableInputBuffer;
-        ImageProcessor.rgbaToInt8Tensor512(rgbaBytes, int8Buffer);
-
-        final sw = Stopwatch()..start();
-        final detections = await tfliteEngine.runInferenceInt8(
-          int8Buffer,
-          confThreshold: 0.15,
-          iouThreshold: 0.35,
-          roadRoiTop: 0.0,
-          benchMode: true,
-        );
-        sw.stop();
-
-        debugPrint('[SampleTestMode] ========================================');
-        debugPrint(
-            '[SampleTestMode] Loaded $modeLabel from $assetPath in ${sw.elapsedMilliseconds}ms');
-        debugPrint(
-            '[SampleTestMode] Verified Detections count: ${detections.length}');
-        for (final d in detections) {
-          debugPrint(
-            '[SampleTestMode] >> ${d.className} [Class ${d.classId}] - Conf: ${(d.confidence * 100).toStringAsFixed(1)}% | BBox: [L:${d.normalizedRect.left.toStringAsFixed(3)}, T:${d.normalizedRect.top.toStringAsFixed(3)}, R:${d.normalizedRect.right.toStringAsFixed(3)}, B:${d.normalizedRect.bottom.toStringAsFixed(3)}]',
-          );
-        }
-        debugPrint('[SampleTestMode] ========================================');
-
-        double maxSev = 0.0;
-        for (final d in detections) {
-          final sev = d.classId == 3
-              ? (7.0 + 3.0 * d.confidence)
-              : (3.0 + 3.0 * d.confidence);
-          if (sev > maxSev) maxSev = sev;
-        }
-
-        emit(state.copyWith(
+    // Select immediately, retiring old live/sample publication. Do not
+    // acquire the engine or its shared buffer until the previous owner drains.
+    emit(_clearPreview(
+        state.copyWith(
           sampleTestMode: nextMode,
           sampleImagePath: () => assetPath,
-          detections: detections,
-          trackedDetections: [],
-          inferenceLatencyMs: sw.elapsedMilliseconds,
-          maxSeverityScore: maxSev,
-          sceneStatusText: '🧪 $modeLabel',
-          criticalHazardAlert: () =>
-              detections.isNotEmpty ? detections.first : null,
+        ),
+        'PREPARING SAMPLE'));
+    final previous = _worker;
+    if (previous != null) await previous.future;
+    final owner = _acquire(generation, emit);
+    if (owner == null) return;
+    try {
+      await _ensureEngine();
+      if (!_current(generation, emit)) return;
+      final buffer = tfliteEngine.reusableInputBuffer;
+      buffer.fillRange(0, buffer.length, -128);
+      await _loadSampleInput(assetPath, buffer);
+      if (!_current(generation, emit)) return;
+      final sw = Stopwatch()..start();
+      final detections = await tfliteEngine.runInferenceInt8(
+        buffer,
+        confThreshold: 0.15,
+        iouThreshold: 0.35,
+        roadRoiTop: 0.0,
+        benchMode: true,
+      );
+      if (!_current(generation, emit)) return;
+      sw.stop();
+      double maxSeverity = 0;
+      for (final d in detections) {
+        final severity =
+            d.classId == 3 ? 7 + 3 * d.confidence : 3 + 3 * d.confidence;
+        if (severity > maxSeverity) maxSeverity = severity;
+      }
+      // Demonstration only: no tracking across live frames, alerts or writes.
+      emit(state.copyWith(
+        detections: detections,
+        trackedDetections: [],
+        inferenceLatencyMs: sw.elapsedMilliseconds,
+        maxSeverityScore: maxSeverity,
+        sceneStatusText: '🧪 $modeLabel • PREVIEW',
+        criticalHazardAlert: () => null,
+      ));
+    } catch (e, st) {
+      if (_current(generation, emit)) {
+        debugPrint('[SampleTestMode] Sample unavailable: $e\n$st');
+        emit(_clearPreview(state, 'SAMPLE UNAVAILABLE').copyWith(
+          lastPipelineError: () => 'Sample unavailable',
         ));
       }
-    } catch (e, st) {
-      debugPrint('[SampleTestMode] Error testing sample image: $e\n$st');
+    } finally {
+      _release(owner);
     }
   }
 
@@ -190,12 +333,13 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     InitializeDetectionSystem event,
     Emitter<DetectionState> emit,
   ) async {
-    if (_isInitializing || state.isInitialized) return;
+    if (_closing || _isInitializing || state.isInitialized) return;
     _isInitializing = true;
     emit(state.copyWith(lastPipelineError: () => null));
     try {
-      // 1. Await ONLY TFLite engine initialization (local asset load, < 50ms)
-      await tfliteEngine.initialize();
+      // Await the shared engine initialization; no device latency assumption.
+      await _ensureEngine();
+      if (_closing || emit.isDone) return;
 
       // 2. Non-blocking background Rust Bridge initialization
       unawaited(_rustBridge.initialize().catchError((e) {
@@ -205,7 +349,7 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
 
       // 3. Non-blocking background Hazard repository initialization
       unawaited(hazardRepository.initialize().then((_) {
-        if (!isClosed) {
+        if (!_closing && !isClosed) {
           add(UpdateTelemetryData(state.gpsData));
         }
       }).catchError((e) {
@@ -215,24 +359,20 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
       // 4. Non-blocking background GPS service initialization & stream subscription
       _gpsSubscription?.cancel();
       _gpsSubscription = gpsService.gpsStream.listen((gpsData) {
-        if (!isClosed) {
+        if (!_closing && !isClosed) {
           add(UpdateTelemetryData(gpsData));
         }
       });
       emit(state.copyWith(
         isInitialized: true,
-        isStreaming: true,
-        isBenchTestMode: false,
-        isRoadGateEnabled: true,
-        confidenceThreshold: 0.20,
-        totalLoggedCount: 0,
         gpsData: gpsService.currentGpsData,
         isMuted: _alertManager.isMuted,
         isNativeRustEngine: _rustBridge.isNativeLoaded,
-        sceneStatusText: 'ROAD SCANNING',
+        sceneStatusText: state.sceneStatusText,
         lastPipelineError: () => null,
       ));
     } catch (e, st) {
+      if (_closing || emit.isDone) return;
       debugPrint('[DetectionBloc] Initialize error: $e\n$st');
       emit(state.copyWith(
         isInitialized: false,
@@ -256,22 +396,27 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     ToggleDetectionStreaming event,
     Emitter<DetectionState> emit,
   ) {
-    if (!event.isStreaming) {
-      _temporalFilter.reset();
-      _alertManager.reset();
-    }
-    emit(state.copyWith(
+    _invalidate();
+    final next = state.copyWith(
       isStreaming: event.isStreaming,
-      detections: event.isStreaming ? state.detections : [],
-      trackedDetections: event.isStreaming ? state.trackedDetections : [],
-    ));
+      sampleTestMode: 0,
+      sampleImagePath: () => null,
+    );
+    emit(_clearPreview(next, _idleStatus(next)));
   }
 
   void _onChangeConfidenceThreshold(
     ChangeConfidenceThreshold event,
     Emitter<DetectionState> emit,
   ) {
-    emit(state.copyWith(confidenceThreshold: event.threshold));
+    _invalidate();
+    emit(_clearPreview(
+        state.copyWith(
+          confidenceThreshold: event.threshold,
+          sampleTestMode: 0,
+          sampleImagePath: () => null,
+        ),
+        _idleStatus(state)));
   }
 
   void _onToggleMute(
@@ -293,12 +438,23 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     ProcessCameraFrame event,
     Emitter<DetectionState> emit,
   ) async {
-    // Drop frame if sample test mode is active or previous inference is still in-flight
-    if (!state.isStreaming || _isProcessingFrame || state.sampleTestMode != 0) {
+    final generation = _generation;
+    if (_closing ||
+        !_cameraSourceActive ||
+        !state.isStreaming ||
+        state.sampleTestMode != 0 ||
+        event.generation != generation) {
       return;
     }
+    final owner = _acquire(generation, emit);
+    if (owner == null) return;
 
-    _isProcessingFrame = true;
+    // Every asynchronous step belongs to this exact frame and mode.
+    // Control changes retire publication immediately, but do not release
+    // the native engine/shared input buffer until this worker actually drains.
+    final bench = state.isBenchTestMode;
+    final roadGate = state.isRoadGateEnabled;
+    final confidence = state.confidenceThreshold;
     _rawFrameCounter++;
     final stopwatch = Stopwatch()..start();
     final now = DateTime.now();
@@ -307,126 +463,117 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
     _lastFrameTime = now;
     final double currentFps =
         deltaSec > 0.005 ? (1.0 / deltaSec).clamp(1.0, 120.0) : 30.0;
-
-    // Immediately emit frame counter before inference so F#1, F#2... ticks guaranteed
-    emit(state.copyWith(
-      frameCount: _rawFrameCounter,
-      fps: double.parse(currentFps.toStringAsFixed(1)),
-    ));
+    final fps = double.parse(currentFps.toStringAsFixed(1));
 
     try {
-      // Auto-initialize if frame arrives before lifecycle completes
-      if (!tfliteEngine.isInitialized) {
-        await tfliteEngine.initialize();
-      }
-
-      // 1. Direct single-pass conversion to pre-allocated target INT8 tensor (Zero-Heap Allocation)
+      emit(state.copyWith(frameCount: _rawFrameCounter, fps: fps));
+      await _ensureEngine();
+      if (!_current(generation, emit)) return;
       final int8Buffer = tfliteEngine.reusableInputBuffer;
+      if (event.image.width <= 0 ||
+          event.image.height <= 0 ||
+          event.image.planes.isEmpty ||
+          event.image.planes.first.bytes.isEmpty) {
+        throw StateError('Camera frame unavailable');
+      }
+      // Decoders can reject or partially fill a malformed frame. Never carry
+      // pixels from a previous live/sample owner into the next invocation.
+      int8Buffer.fillRange(0, int8Buffer.length, -128);
       ImageProcessor.cameraImageToInt8Tensor512(event.image, int8Buffer);
 
-      // 2. High-speed Camera Lens Occlusion Check (< 0.05ms)
       if (ImageProcessor.isLensOccludedInt8(int8Buffer)) {
         stopwatch.stop();
         emit(state.copyWith(
           sceneStatusText: '⚠️ CAMERA LENS OCCLUDED',
           detections: [],
           trackedDetections: [],
+          criticalHazardAlert: () => null,
+          maxSeverityScore: 0,
+          isRoadDetected: false,
           inferenceLatencyMs: stopwatch.elapsedMilliseconds,
-          fps: double.parse(currentFps.toStringAsFixed(1)),
+          fps: fps,
           lastPipelineError: () => null,
         ));
         return;
       }
 
-      // 3. Road Surface Spectral Gating (Door / Wall / Carpet suppression in DRIVE mode)
-      if (state.isRoadGateEnabled && !state.isBenchTestMode) {
-        final isRoad = await tfliteEngine.checkRoadSurfaceInt8(int8Buffer,
-            benchMode: false);
+      if (roadGate && !bench) {
+        final isRoad = await tfliteEngine.checkRoadSurfaceInt8(
+          int8Buffer,
+          benchMode: false,
+        );
+        if (!_current(generation, emit)) return;
         if (!isRoad) {
           stopwatch.stop();
           emit(state.copyWith(
             sceneStatusText: 'SURFACE GATE: NON-ROAD SCENE (PAUSE)',
             detections: [],
             trackedDetections: [],
+            criticalHazardAlert: () => null,
+            maxSeverityScore: 0,
             inferenceLatencyMs: stopwatch.elapsedMilliseconds,
-            fps: double.parse(currentFps.toStringAsFixed(1)),
+            fps: fps,
             lastPipelineError: () => null,
           ));
           return;
         }
       }
 
-      // 4. Zero-allocation high-speed TFLite INT8 inference
       final rawDetections = await tfliteEngine.runInferenceInt8(
         int8Buffer,
-        confThreshold: state.confidenceThreshold,
+        confThreshold: confidence,
         iouThreshold: 0.35,
-        roadRoiTop: state.isBenchTestMode ? 0.0 : 0.20,
-        benchMode: state.isBenchTestMode,
+        roadRoiTop: bench ? 0.0 : 0.20,
+        benchMode: bench,
       );
+      if (!_current(generation, emit)) return;
 
-      debugPrint(
-          '[DetectionBloc] Frame #$_rawFrameCounter TFLite INT8 done in ${stopwatch.elapsedMilliseconds}ms, detections=${rawDetections.length}');
-
-      double maxSeverity = 0.0;
+      double maxSeverity = 0;
       for (final d in rawDetections) {
-        double sev = 3.0;
+        double severity = 3;
         switch (d.classId) {
           case 0:
-            sev = 2.0 + 2.0 * d.confidence;
+            severity = 2 + 2 * d.confidence;
             break;
           case 1:
-            sev = 3.0 + 2.0 * d.confidence;
+            severity = 3 + 2 * d.confidence;
             break;
           case 2:
-            sev = 5.0 + 3.0 * d.confidence;
+            severity = 5 + 3 * d.confidence;
             break;
           case 3:
-            sev = 7.0 + 3.0 * d.confidence;
+            severity = 7 + 3 * d.confidence;
             break;
         }
-        if (sev > maxSeverity) maxSeverity = sev;
+        if (severity > maxSeverity) maxSeverity = severity;
       }
-
       stopwatch.stop();
       final latencyMs = stopwatch.elapsedMilliseconds;
-      final double fps = currentFps;
-
-      // 3. Temporal Tracking & Coordinate EMA Smoothing
       final trackedList =
           _temporalFilter.processFrame(rawDetections, timestamp: now);
 
-      // 4. Sensory Alert Evaluation
-      await _alertManager.evaluateAlerts(
-        detections: trackedList,
-        currentSpeedKmh: state.isBenchTestMode ? 45.0 : state.gpsData.speedKmh,
-        timestamp: now,
-      );
-
-      // 5. Check for confirmed critical hazards
+      // Bench is a preview, not a simulated moving vehicle or audit record.
+      // Actual alerts and evidence remain exclusive to the live drive mode.
       DetectionResult? criticalAlert;
-      final criticalTracked = trackedList.where((t) => t.isCritical).toList();
-      if (criticalTracked.isNotEmpty) {
-        criticalAlert = criticalTracked.first.toDetectionResult();
-      }
-
-      // Update defect class cumulative counts (strictly increment for confirmed unique tracks)
       int d00 = state.d00Count;
       int d10 = state.d10Count;
       int d20 = state.d20Count;
       int d40 = state.d40Count;
-
-      // 6. Persist confirmed hazard incidents (Duplicate-free: strictly 1 record per unique track event)
       int loggedCount = state.totalLoggedCount;
-      final confirmedTracks = trackedList.where((t) => t.isConfirmed).toList();
-      if (confirmedTracks.isNotEmpty) {
-        for (final track in confirmedTracks) {
+      if (!bench) {
+        await _evaluateAlerts(trackedList, state.gpsData.speedKmh, now);
+        if (!_current(generation, emit)) return;
+        final critical = trackedList.where((t) => t.isCritical);
+        if (critical.isNotEmpty) {
+          criticalAlert = critical.first.toDetectionResult();
+        }
+
+        for (final track in trackedList.where((t) => t.isConfirmed)) {
+          if (!_current(generation, emit)) return;
           if (track.hasBeenLogged) continue;
           track.hasBeenLogged = true;
-
           final det = track.toDetectionResult();
 
-          // Increment class counter strictly once per unique confirmed hazard
           switch (det.classId) {
             case 0:
               d00++;
@@ -442,13 +589,10 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
               break;
           }
 
-          // 100% Guaranteed Evidence snapshot capture from active frame memory
-          final snapshotPath =
-              await SnapshotCaptureService.captureHazardSnapshotFromInt8(
-            int8Buffer: int8Buffer,
-            detection: det,
-          );
-
+          final snapshotPath = await _captureSnapshot(int8Buffer, det);
+          // If stopped during a capture, never dispatch a new history write.
+          // An already dispatched capture/write is not automatically undone.
+          if (!_current(generation, emit)) return;
           final hazard = RoadHazard.fromDetection(
             id: '${track.formattedTrackId}_${det.classId}_${now.millisecondsSinceEpoch ~/ 1000}',
             detection: det,
@@ -459,24 +603,25 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
             snapshotPath: snapshotPath,
           );
           final logged = await hazardRepository.logHazard(hazard);
+          if (!_current(generation, emit)) return;
           if (logged) loggedCount++;
         }
       }
-
-      final statusText = state.isBenchTestMode
-          ? 'BENCH TEST'
-          : (rawDetections.isNotEmpty ? 'HAZARDS DETECTED' : 'ROAD SCANNING');
-
+      if (!_current(generation, emit)) return;
       emit(state.copyWith(
         isRoadDetected: true,
         detections: rawDetections,
         trackedDetections: List.from(trackedList),
         inferenceLatencyMs: latencyMs,
-        fps: double.parse(fps.toStringAsFixed(1)),
+        fps: fps,
         criticalHazardAlert: () => criticalAlert,
         totalLoggedCount: loggedCount,
         maxSeverityScore: maxSeverity,
-        sceneStatusText: statusText,
+        sceneStatusText: bench
+            ? 'BENCH TEST (PREVIEW ONLY)'
+            : rawDetections.isNotEmpty
+                ? 'HAZARDS DETECTED'
+                : 'ROAD SCANNING',
         isNativeRustEngine: _rustBridge.isNativeLoaded,
         d00Count: d00,
         d10Count: d10,
@@ -487,28 +632,55 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
         lastPipelineError: () => null,
       ));
     } catch (e, st) {
-      debugPrint('[DetectionBloc] Frame error: $e\n$st');
-      stopwatch.stop();
-      emit(state.copyWith(
-        inferenceLatencyMs: stopwatch.elapsedMilliseconds > 0
-            ? stopwatch.elapsedMilliseconds
-            : 16,
-        fps: double.parse(currentFps.toStringAsFixed(1)),
-        isNativeRustEngine: _rustBridge.isNativeLoaded,
-        frameCount: _rawFrameCounter,
-        lastPipelineError: () => e.toString(),
-      ));
+      if (_current(generation, emit)) {
+        debugPrint('[DetectionBloc] Frame error: $e\n$st');
+        stopwatch.stop();
+        emit(_clearPreview(state, 'FRAME UNAVAILABLE').copyWith(
+          inferenceLatencyMs: stopwatch.elapsedMilliseconds,
+          isNativeRustEngine: _rustBridge.isNativeLoaded,
+          frameCount: _rawFrameCounter,
+          lastPipelineError: () => e.toString(),
+        ));
+      }
     } finally {
-      _isProcessingFrame = false;
+      _release(owner);
     }
   }
 
   @override
   Future<void> close() {
-    _gpsSubscription?.cancel();
+    final existing = _closeFuture;
+    if (existing != null) return existing;
+    // Publish the shared close receipt before revoking or closing event input,
+    // so every caller (including a re-entrant observer) joins the same drain.
+    final completion = Completer<void>();
+    _closeFuture = completion.future;
+    try {
+      _closing = true;
+      _invalidate();
+      final eventsClosed = super.close();
+      completion.complete(_closeOwned(eventsClosed));
+    } catch (error, stack) {
+      completion.completeError(error, stack);
+    }
+    return completion.future;
+  }
+
+  Future<void> _closeOwned(Future<void> eventsClosed) async {
+    await _gpsSubscription?.cancel();
+    // Cancellation of a Bloc emitter does not cancel a native inference.
+    // Await the exact owner, and any independently started initial load.
+    final worker = _worker;
+    if (worker != null) await worker.future;
+    final initialization = _engineInitialization;
+    if (initialization != null) {
+      try {
+        await initialization;
+      } catch (_) {}
+    }
+    await eventsClosed;
     _alertManager.dispose();
     tfliteEngine.dispose();
     gpsService.dispose();
-    return super.close();
   }
 }

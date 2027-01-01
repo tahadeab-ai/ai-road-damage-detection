@@ -1,9 +1,11 @@
 import '../../../../settings_screen.dart';
 import 'dart:io';
+import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/lifecycle/permission_state_machine.dart';
+import '../../../../core/lifecycle/camera_source_lifetime.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../bloc/detection_bloc.dart';
 import '../bloc/detection_event.dart';
@@ -26,6 +28,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
   final PermissionStateMachine _permissionMachine = PermissionStateMachine();
   bool _isCameraReady = false;
   bool _isInitializingCamera = false;
+  final CameraSourceLifetime _cameraLifetime = CameraSourceLifetime();
+  bool _disposedCamera = false;
+  late final DetectionBloc _detectionBloc;
   late AnimationController _animController;
   int _debugLogFrameCount = 0;
 
@@ -33,94 +38,135 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _detectionBloc = context.read<DetectionBloc>();
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      _cameraLifetime.pause();
+    }
+    _detectionBloc.setCameraSourceActive(false);
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
     )..repeat();
 
-    _verifyPermissionsAndSetupCamera();
+    unawaited(_verifyPermissionsAndSetupCamera());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Re-verify sequential permissions before instantiating hardware controller
-      _verifyPermissionsAndSetupCamera();
+      _cameraLifetime.resume();
+      unawaited(_verifyPermissionsAndSetupCamera());
     } else if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused) {
-      _stopAndDisposeCamera();
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _retireCameraSource();
+      unawaited(_stopAndDisposeCamera());
     }
   }
+
+  void _retireCameraSource() {
+    _cameraLifetime.pause();
+    _detectionBloc.setCameraSourceActive(false);
+  }
+
+  bool _ownsCameraGeneration(int generation) =>
+      mounted && !_disposedCamera && _cameraLifetime.isCurrent(generation);
+
+  bool _canAcquireCamera(int generation) =>
+      mounted && !_disposedCamera && _cameraLifetime.canAcquire(generation);
 
   bool _checkingPermissions = false;
   Future<void> _verifyPermissionsAndSetupCamera({bool request = false}) async {
-    if (_checkingPermissions) return;
+    if (_checkingPermissions ||
+        !_cameraLifetime.foreground ||
+        !mounted ||
+        _cameraLifetime.retirementUncertain) {
+      return;
+    }
     _checkingPermissions = true;
+    final generation = _cameraLifetime.generation;
     try {
       await _permissionMachine.check(request: request);
-      if (!mounted) return;
+      if (!_ownsCameraGeneration(generation)) return;
       setState(() {});
       if (_permissionMachine.isReady && _cameraController == null) {
-        await _initializeCamera();
+        await _initializeCamera(generation);
+      }
+    } catch (e) {
+      debugPrint('[DrivingDetectorScreen] Permission check unavailable: $e');
+      if (_ownsCameraGeneration(generation)) {
+        setState(() => _isCameraReady = false);
       }
     } finally {
       _checkingPermissions = false;
-    }
-  }
-
-  Future<void> _stopAndDisposeCamera() async {
-    try {
-      if (_cameraController != null) {
-        final ctrl = _cameraController;
-        _cameraController = null;
-        if (ctrl!.value.isStreamingImages) {
-          await ctrl.stopImageStream();
-        }
-        await ctrl.dispose();
-      }
-    } catch (e) {
-      debugPrint('[DrivingDetectorScreen] Camera disposal notice: $e');
-    } finally {
-      if (mounted) {
-        setState(() => _isCameraReady = false);
+      // A resume may have arrived while an old permission/controller
+      // operation was draining. Recheck only the new foreground generation.
+      if (mounted &&
+          _cameraLifetime.foreground &&
+          !_cameraLifetime.retirementUncertain &&
+          generation != _cameraLifetime.generation) {
+        unawaited(_verifyPermissionsAndSetupCamera());
       }
     }
   }
 
-  /// Cleanly instantiates and streams CameraController.
-  Future<void> _initializeCamera() async {
-    if (_isInitializingCamera) return;
+  Future<bool> _releaseController(CameraController ctrl) async {
+    final clean = await _cameraLifetime.retire(
+      stop: () async {
+        if (ctrl.value.isStreamingImages) await ctrl.stopImageStream();
+      },
+      dispose: ctrl.dispose,
+    );
+    if (!clean) {
+      debugPrint(
+          '[DrivingDetectorScreen] Camera retirement could not be verified.');
+      if (mounted && !_disposedCamera) setState(() {});
+    }
+    return clean;
+  }
+
+  Future<bool> _stopAndDisposeCamera() async {
+    final ctrl = _cameraController;
+    _cameraController = null;
+    if (mounted && !_disposedCamera && _isCameraReady) {
+      setState(() => _isCameraReady = false);
+    }
+    if (ctrl != null) await _releaseController(ctrl);
+    return _cameraLifetime.drain();
+  }
+
+  Future<void> _initializeCamera(int generation) async {
+    if (_isInitializingCamera || !_ownsCameraGeneration(generation)) return;
     _isInitializingCamera = true;
-    context.read<DetectionBloc>().gpsService.initialize();
-    await _stopAndDisposeCamera();
+    _detectionBloc.setCameraSourceActive(false);
+    unawaited(_detectionBloc.gpsService.initialize());
 
     try {
+      final retired = await _stopAndDisposeCamera();
+      if (!retired || !_canAcquireCamera(generation)) return;
       final cameras = await availableCameras();
+      if (!_canAcquireCamera(generation)) return;
       if (cameras.isEmpty) {
-        if (mounted) setState(() => _isCameraReady = false);
+        setState(() => _isCameraReady = false);
         return;
       }
-
-      // Select back-facing camera
       final backCamera = cameras.firstWhere(
         (cam) => cam.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
       );
-
-      // Support multi-stream surface combinations across diverse Android HALs (e.g. Samsung Note 10)
       final candidatePresets = [
         ResolutionPreset.high,
         ResolutionPreset.medium,
         ResolutionPreset.low,
       ];
 
-      CameraController? selectedController;
-
       for (final preset in candidatePresets) {
-        CameraController? tempController;
+        if (!_canAcquireCamera(generation)) return;
+        CameraController? provisional;
         try {
-          debugPrint('[DrivingDetectorScreen] Testing camera preset: $preset');
-          tempController = CameraController(
+          final controller = CameraController(
             backCamera,
             preset,
             enableAudio: false,
@@ -128,60 +174,52 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                 ? ImageFormatGroup.yuv420
                 : ImageFormatGroup.bgra8888,
           );
-
-          await tempController.initialize();
-
-          if (!mounted) {
-            await tempController.dispose();
+          provisional = controller;
+          await controller.initialize();
+          if (!_canAcquireCamera(generation)) {
+            await _releaseController(controller);
             return;
           }
-
           _debugLogFrameCount = 0;
-          await tempController.startImageStream((CameraImage image) {
-            if (!mounted) return;
-            final bloc = context.read<DetectionBloc>();
-            if (!bloc.state.isInitialized || bloc.isProcessingFrame) return;
-
+          await controller.startImageStream((CameraImage image) {
+            if (!_canAcquireCamera(generation) ||
+                !identical(_cameraController, controller)) {
+              return;
+            }
             if (_debugLogFrameCount < 5) {
               _debugLogFrameCount++;
               debugPrint(
-                '[CameraStream] Frame received: ${image.width}x${image.height}, format=${image.format.group}, planes=${image.planes.length}',
-              );
+                  '[CameraStream] Frame received: ${image.width}x${image.height}');
             }
-
-            bloc.add(ProcessCameraFrame(image));
+            _detectionBloc.submitCameraFrame(image);
           });
-
-          selectedController = tempController;
-          debugPrint(
-              '[DrivingDetectorScreen] Camera stream active with preset: $preset');
-          break;
-        } catch (e) {
-          debugPrint(
-              '[DrivingDetectorScreen] Preset $preset failed to stream: $e');
-          if (tempController != null) {
-            try {
-              await tempController.dispose();
-            } catch (_) {}
+          if (!_canAcquireCamera(generation)) {
+            await _releaseController(controller);
+            return;
           }
+          // Publish only the controller that belongs to the current source.
+          _cameraController = controller;
+          _detectionBloc.setCameraSourceActive(true);
+          setState(() => _isCameraReady = true);
+          return;
+        } catch (e) {
+          debugPrint('[DrivingDetectorScreen] Preset failed: $e');
+          if (provisional != null && !await _releaseController(provisional)) {
+            return;
+          }
+          if (!_canAcquireCamera(generation)) return;
         }
       }
-
-      if (selectedController == null) {
-        throw Exception(
-            'No supported camera resolution preset could be initialized.');
-      }
-
-      _cameraController = selectedController;
-
-      if (mounted) {
-        setState(() => _isCameraReady = true);
+      if (_ownsCameraGeneration(generation)) {
+        setState(() => _isCameraReady = false);
       }
     } catch (e) {
       debugPrint('[DrivingDetectorScreen] Camera initialization notice: $e');
-      if (mounted) setState(() => _isCameraReady = false);
+      if (_ownsCameraGeneration(generation)) {
+        setState(() => _isCameraReady = false);
+      }
     } finally {
-      if (mounted) setState(() => _isInitializingCamera = false);
+      _isInitializingCamera = false;
     }
   }
 
@@ -208,7 +246,10 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _stopAndDisposeCamera();
+    _disposedCamera = true;
+    _cameraLifetime.close();
+    _detectionBloc.setCameraSourceActive(false);
+    unawaited(_stopAndDisposeCamera());
     _animController.dispose();
     super.dispose();
   }
@@ -282,6 +323,21 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                               .add(const InitializeDetectionSystem())
                           : null);
                 }
+                if (_cameraLifetime.retirementUncertain &&
+                    state.sampleTestMode == 0) {
+                  return _status(
+                    Icons.warning_amber_rounded,
+                    localized('Camera unavailable', 'الكاميرا غير متاحة'),
+                    localized(
+                      'The previous camera could not be released. Restart the app while parked.',
+                      'تعذر تحرير الكاميرا السابقة. أعد تشغيل التطبيق أثناء التوقف.',
+                    ),
+                    '',
+                    null,
+                    showProgress: false,
+                  );
+                }
+
                 if (!_isCameraReady && state.sampleTestMode == 0) {
                   return _status(
                       Icons.videocam_outlined,
@@ -295,7 +351,10 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                           : localized('Close other camera apps and try again.',
                               'أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مجددًا.'),
                       localized('Retry', 'إعادة المحاولة'),
-                      _isInitializingCamera ? null : _initializeCamera);
+                      _isInitializingCamera
+                          ? null
+                          : () =>
+                              unawaited(_verifyPermissionsAndSetupCamera()));
                 }
 
                 return Stack(
@@ -455,7 +514,8 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       });
 
   Widget _status(IconData icon, String title, String detail, String action,
-      VoidCallback? retry) {
+      VoidCallback? retry,
+      {bool showProgress = true}) {
     final theme = Theme.of(context);
     return SafeArea(
         child: Center(
@@ -471,12 +531,12 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                     Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         child: Text(detail, textAlign: TextAlign.center)),
-                  if (retry == null)
+                  if (retry != null)
+                    FilledButton(onPressed: retry, child: Text(action))
+                  else if (showProgress)
                     const Padding(
                         padding: EdgeInsets.all(16),
-                        child: CircularProgressIndicator())
-                  else
-                    FilledButton(onPressed: retry, child: Text(action)),
+                        child: CircularProgressIndicator()),
                   _settingsButton(),
                 ]))));
   }

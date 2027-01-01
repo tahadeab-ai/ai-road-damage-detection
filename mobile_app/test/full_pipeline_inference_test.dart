@@ -200,7 +200,7 @@ void main() {
         ],
       );
 
-      bloc.add(ProcessCameraFrame(fakeImage));
+      bloc.submitCameraFrame(fakeImage);
       await pumpEventQueue(times: 5);
 
       expect(bloc.state.frameCount, greaterThanOrEqualTo(1));
