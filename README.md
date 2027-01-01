@@ -268,3 +268,7 @@ Repository source code is licensed under the **Apache License 2.0** (see [`LICEN
 **Architect & Principal Engineer:**  
 **Taha Mohamed Dhiab** ([@tahadeab-ai](https://github.com/tahadeab-ai))  
 *Autonomous Vehicular Computer Vision & Edge Systems*
+
+---
+
+**Author:** Taha Dhiab (`tahadeab60@gmail.com`) · [GitHub](https://github.com/tahadeab-ai) · [Hugging Face](https://huggingface.co/tahadhiab) · [LinkedIn](https://www.linkedin.com/in/taha-dhiab)
