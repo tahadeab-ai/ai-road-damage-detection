@@ -519,7 +519,9 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
         await _evaluateAlerts(trackedList, state.gpsData.speedKmh, now);
         if (!_current(generation, emit)) return;
         final critical = trackedList.where((t) => t.isCritical);
-        if (critical.isNotEmpty) criticalAlert = critical.first.toDetectionResult();
+        if (critical.isNotEmpty) {
+          criticalAlert = critical.first.toDetectionResult();
+        }
 
         for (final track in trackedList.where((t) => t.isConfirmed)) {
           if (!_current(generation, emit)) return;
@@ -587,12 +589,25 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
   }
 
   @override
-  Future<void> close() => _closeFuture ??= _closeOwned();
+  Future<void> close() {
+    final existing = _closeFuture;
+    if (existing != null) return existing;
+    // Publish the shared close receipt before revoking or closing event input,
+    // so every caller (including a re-entrant observer) joins the same drain.
+    final completion = Completer<void>();
+    _closeFuture = completion.future;
+    try {
+      _closing = true;
+      _invalidate();
+      final eventsClosed = super.close();
+      completion.complete(_closeOwned(eventsClosed));
+    } catch (error, stack) {
+      completion.completeError(error, stack);
+    }
+    return completion.future;
+  }
 
-  Future<void> _closeOwned() async {
-    _closing = true;
-    _invalidate();
-    final eventsClosed = super.close();
+  Future<void> _closeOwned(Future<void> eventsClosed) async {
     await _gpsSubscription?.cancel();
     // Cancellation of a Bloc emitter does not cancel a native inference.
     // Await the exact owner, and any independently started initial load.

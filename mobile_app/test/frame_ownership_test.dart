@@ -157,10 +157,18 @@ class _Fixture {
 
   Future<void> cleanup() async {
     final closing = close();
-    if (pendingDecode != null && !pendingDecode!.isCompleted) pendingDecode!.complete();
-    if (pendingCapture != null && !pendingCapture!.isCompleted) pendingCapture!.complete('');
-    if (engine.initialLoad != null && !engine.initialLoad!.isCompleted) engine.initialLoad!.complete();
-    if (repository.pendingWrite != null && !repository.pendingWrite!.isCompleted) repository.pendingWrite!.complete(false);
+    if (pendingDecode != null && !pendingDecode!.isCompleted) {
+      pendingDecode!.complete();
+    }
+    if (pendingCapture != null && !pendingCapture!.isCompleted) {
+      pendingCapture!.complete('');
+    }
+    if (engine.initialLoad != null && !engine.initialLoad!.isCompleted) {
+      engine.initialLoad!.complete();
+    }
+    if (repository.pendingWrite != null && !repository.pendingWrite!.isCompleted) {
+      repository.pendingWrite!.complete(false);
+    }
     for (final call in engine.calls) {
       if (!call.result.isCompleted) call.result.complete([]);
     }
@@ -380,10 +388,12 @@ void main() {
     await f.start();
     final old = await f.nextFrame();
     final closing = f.close();
+    expect(identical(f.close(), closing), isTrue);
     await pumpEventQueue();
     expect(f.engine.disposed, isFalse);
     old.result.complete([_hazard]);
     await closing;
+    expect(identical(f.close(), closing), isTrue);
     expect(f.engine.disposed, isTrue);
     expect(f.alerts, isEmpty);
     expect(f.repository.writes, isEmpty);

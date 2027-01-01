@@ -2,7 +2,7 @@ name: VeloPath frame ownership synthetic qualification
 
 on:
   push:
-    branches: ['qual/velopath-frame-ownership-a5960fc-v2']
+    branches: ['qual/velopath-frame-ownership-047d12a-v1']
     paths: ['.github/workflows/velopath-frame-ownership-qualification.yml']
 
 permissions:
@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   qualify:
-    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-frame-ownership-a5960fc-v2' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-frame-ownership-047d12a-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: velopath-frame-ownership-a5960fc-v2
+      group: velopath-frame-ownership-047d12a-v1
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -33,8 +33,8 @@ jobs:
               return subprocess.check_output(["git",*args],text=True).strip()
           def need(ok):
               if not ok: raise ValueError("Exact frame qualification source HOLD")
-          base="a5960fc03af2f7ebf512a87ca3e7fdf22fa29de0"
-          branch="refs/heads/qual/velopath-frame-ownership-a5960fc-v2"
+          base="047d12a337409cae774ca624e9b8d21d3a0c3908"
+          branch="refs/heads/qual/velopath-frame-ownership-047d12a-v1"
           workflow=".github/workflows/velopath-frame-ownership-qualification.yml"
           head=git("rev-parse","HEAD")
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
@@ -42,10 +42,10 @@ jobs:
           need(event.get("before")=="0"*40 and event.get("after")==head and event.get("created") is True and event.get("deleted") is False and event.get("ref")==branch)
           need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
           need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
-          allowed={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"M","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"M","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"M","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"M","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"M","mobile_app/test/alert_cooldown_test.dart":"M","mobile_app/test/frame_ownership_test.dart":"A","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"A","mobile_app/test/camera_source_lifetime_test.dart":"A","mobile_app/test/full_pipeline_inference_test.dart":"M",".github/workflows/velopath-frame-ownership-qualification.yml":"A"}
-          preimages={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c355365eedb3cc7dd5110c53944420c2936a922e","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"ace10c3ff476751b36c294d6a1f65706f64d1ca0","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"5e01f92d4b3906efe9bc1267452c191ed2efbe74","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"0a17f196af85bb9f9c958f633f6975c19e4412e8","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"defcb414ca001b690e5d901331a145ba2b7bd7d5","mobile_app/test/alert_cooldown_test.dart":"b7458c787de0fbba88eb8e0a01ac619a95fa7c1a","mobile_app/test/full_pipeline_inference_test.dart":"a40757ea6ebbb7361a3c03ec6dadbb633a3596c6"}
-          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"424cf8098eb9e60a2ea91b3ff76ac47569489062","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"f0aa7fcc062fe1b047035b7bc4d1e8c89b1becbe","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"da18413b1274fc91a8982da2b00224416d018a9f","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"a7a822c2d3fbecdef12d80977ec7503c9c9b1233","mobile_app/test/alert_cooldown_test.dart":"298f11f84a0b15feaed8e26aafa53963a55035c1","mobile_app/test/frame_ownership_test.dart":"b313e7ec9ad4746ee51d0c0dead54849c6e17ba2","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ca300e786af71205a7eb0644907b5e4d832c118c","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b"}
-          need(len(allowed)==11 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          allowed={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"M","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"M","mobile_app/test/frame_ownership_test.dart":"M",".github/workflows/velopath-frame-ownership-qualification.yml":"M"}
+          preimages={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"424cf8098eb9e60a2ea91b3ff76ac47569489062","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"da18413b1274fc91a8982da2b00224416d018a9f","mobile_app/test/frame_ownership_test.dart":"b313e7ec9ad4746ee51d0c0dead54849c6e17ba2",".github/workflows/velopath-frame-ownership-qualification.yml":"75b7e3aa5b557c904dc5129a79513c11400d4c56"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"561db5bdfaf25329288c8cdf36fa7ce46f45f4f7","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"f0aa7fcc062fe1b047035b7bc4d1e8c89b1becbe","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"1203a84dfc5146789f7d732a814a77c14daa35a0","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"a7a822c2d3fbecdef12d80977ec7503c9c9b1233","mobile_app/test/alert_cooldown_test.dart":"298f11f84a0b15feaed8e26aafa53963a55035c1","mobile_app/test/frame_ownership_test.dart":"0fc2eb578bd47319adbb03788bfd4fa8d5ac1c5d","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ca300e786af71205a7eb0644907b5e4d832c118c","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b"}
+          need(len(allowed)==4 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
           need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
           for path,digest in preimages.items():
               need(git("rev-parse",base+":"+path)==digest)
@@ -59,7 +59,7 @@ jobs:
               if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
           need(git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
           need(not git("status","--porcelain"))
-          print("VELOPATH_FRAME_EXACT_SOURCE_PASS paths=11 pins=21")
+          print("VELOPATH_FRAME_EXACT_SOURCE_PASS paths=4 pins=21")
           PY
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
@@ -314,7 +314,7 @@ jobs:
       - name: Retain only reviewed formatted source and receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: velopath-frame-reviewed-source-a5960fc-v2
+          name: velopath-frame-reviewed-source-047d12a-v1
           path: ${{ runner.temp }}/velopath-formatted-source/*
           if-no-files-found: error
           retention-days: 1

@@ -94,7 +94,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
       }
     } catch (e) {
       debugPrint('[DrivingDetectorScreen] Permission check unavailable: $e');
-      if (_ownsCameraGeneration(generation)) setState(() => _isCameraReady = false);
+      if (_ownsCameraGeneration(generation)) {
+        setState(() => _isCameraReady = false);
+      }
     } finally {
       _checkingPermissions = false;
       // A resume may have arrived while an old permission/controller
@@ -196,7 +198,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
           return;
         } catch (e) {
           debugPrint('[DrivingDetectorScreen] Preset failed: $e');
-          if (provisional != null && !await _releaseController(provisional)) return;
+          if (provisional != null && !await _releaseController(provisional)) {
+            return;
+          }
           if (!_canAcquireCamera(generation)) return;
         }
       }
@@ -340,7 +344,9 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                           : localized('Close other camera apps and try again.',
                               'أغلق التطبيقات الأخرى التي تستخدم الكاميرا وحاول مجددًا.'),
                       localized('Retry', 'إعادة المحاولة'),
-                      _isInitializingCamera ? null : _initializeCamera);
+                      _isInitializingCamera
+                          ? null
+                          : () => unawaited(_verifyPermissionsAndSetupCamera()));
                 }
 
                 return Stack(
