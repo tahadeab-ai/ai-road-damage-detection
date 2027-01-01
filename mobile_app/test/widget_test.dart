@@ -31,14 +31,16 @@ Future<void> _capture(WidgetTester tester, String name) async {
   final directory = Platform.environment['VELOPATH_UI_FIXTURE_DIR'];
   if (directory == null) return;
   expect(directory, isNotEmpty);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_captureKey));
+  final boundary =
+      tester.renderObject<RenderRepaintBoundary>(find.byKey(_captureKey));
   expect(boundary.debugNeedsPaint, isFalse);
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 1);
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       expect(data, isNotNull);
-      final bytes = data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      final bytes =
+          data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
       expect(bytes.length, inInclusiveRange(256, 2 * 1024 * 1024));
       final file = File('$directory/$name.png');
       await file.create(exclusive: true);
@@ -53,17 +55,17 @@ Future<void> _capture(WidgetTester tester, String name) async {
 Widget _hud(DetectionState state, List<String> calls,
     {bool dark = true, ValueNotifier<DetectionState>? liveState}) {
   Widget content(DetectionState current) => CameraHudOverlay(
-          state: current,
-          onToggleStreaming: () => calls.add('stream'),
-          onPauseInspection: () => calls.add('pause'),
-          onToggleMute: () => calls.add('mute'),
-          onToggleTorch: () => calls.add('torch'),
-          onOpenHistory: () => calls.add('history'),
-          onOpenAnalytics: () => calls.add('analytics'),
-          onToggleBenchMode: () => calls.add('bench'),
-          onToggleRoadGate: () => calls.add('gate'),
-          onCycleSampleTest: () => calls.add('sample'),
-        );
+        state: current,
+        onToggleStreaming: () => calls.add('stream'),
+        onPauseInspection: () => calls.add('pause'),
+        onToggleMute: () => calls.add('mute'),
+        onToggleTorch: () => calls.add('torch'),
+        onOpenHistory: () => calls.add('history'),
+        onOpenAnalytics: () => calls.add('analytics'),
+        onToggleBenchMode: () => calls.add('bench'),
+        onToggleRoadGate: () => calls.add('gate'),
+        onCycleSampleTest: () => calls.add('sample'),
+      );
   return RepaintBoundary(
     key: _captureKey,
     child: MaterialApp(
@@ -80,7 +82,8 @@ Widget _hud(DetectionState state, List<String> calls,
   );
 }
 
-DetectionState _ready() => DetectionState.initial().copyWith(isInitialized: true);
+DetectionState _ready() =>
+    DetectionState.initial().copyWith(isInitialized: true);
 
 // Official file reporter captures only these fixed fixture stages. The
 // workflow reports the validated prefix, never a raw test failure message.
@@ -100,7 +103,8 @@ void main() {
     expect(font.lengthSync(), 599548);
     final loader = FontLoader(_fontFamily);
     final bytes = font.readAsBytesSync();
-    loader.addFont(Future.value(bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes)));
+    loader.addFont(Future.value(
+        bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes)));
     await loader.load();
     final icons = FontLoader('MaterialIcons');
     icons.addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
@@ -143,7 +147,8 @@ void main() {
       expect(find.text('58 km/h'), findsOneWidget);
       expect(find.text('14 ms · 22.5 FPS (est.)'), findsOneWidget);
       // A valid accepted result need not have a positive rounded latency.
-      await tester.pumpWidget(_hud(state.copyWith(inferenceLatencyMs: 0), calls));
+      await tester
+          .pumpWidget(_hud(state.copyWith(inferenceLatencyMs: 0), calls));
       expect(find.text('Inspecting road surface'), findsOneWidget);
       expect(find.text('Waiting for frame result'), findsNothing);
       expect(find.text('Pause inspection'), findsOneWidget);
@@ -162,8 +167,8 @@ void main() {
         testWidgets(
             'Compact 200% inspection layout: ${arabic ? 'Arabic' : 'English'} / ${dark ? 'dark' : 'light'}',
             (tester) async {
-          AppLanguageNotifier.instance.setLanguage(
-              arabic ? AppLanguage.arabic : AppLanguage.english);
+          AppLanguageNotifier.instance
+              .setLanguage(arabic ? AppLanguage.arabic : AppLanguage.english);
           tester.view.physicalSize = const Size(320, 568);
           tester.view.devicePixelRatio = 1;
           tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
@@ -174,37 +179,87 @@ void main() {
           });
           final calls = <String>[];
           await tester.pumpWidget(_hud(_ready(), calls, dark: dark));
-          expect(find.text(arabic ? 'بانتظار نتيجة الإطار' : 'Waiting for frame result'),
+          expect(
+              find.text(
+                  arabic ? 'بانتظار نتيجة الإطار' : 'Waiting for frame result'),
               findsOneWidget);
-          expect(find.text(arabic ? 'جارٍ فحص سطح الطريق' : 'Inspecting road surface'),
+          expect(
+              find.text(
+                  arabic ? 'جارٍ فحص سطح الطريق' : 'Inspecting road surface'),
               findsNothing);
           final primary = find.byKey(const ValueKey('inspection-stream'));
           final tools = find.byKey(const ValueKey('inspection-tools'));
-          await tester.ensureVisible(primary);
-          expect(tester.getSize(primary).height, greaterThanOrEqualTo(56));
-          expect(MediaQuery.textScalerOf(tester.element(primary)).scale(10), 20);
+          await tester.pumpAndSettle();
+          final primaryLabel = find.descendant(
+            of: primary,
+            matching: find.text(arabic ? 'إيقاف الفحص مؤقتًا' : 'Pause inspection'),
+          );
+          final hud = find.byType(CameraHudOverlay);
+          final viewport = tester.getRect(find.byKey(_captureKey));
+          final insets = MediaQuery.paddingOf(tester.element(hud));
+          final safe = Rect.fromLTRB(
+            viewport.left + insets.left + 12,
+            viewport.top + insets.top + 12,
+            viewport.right - insets.right - 12,
+            viewport.bottom - insets.bottom - 12,
+          );
+          Rect requirePinnedPrimary() {
+            expect(primary, findsOneWidget);
+            expect(primaryLabel, findsOneWidget);
+            expect(find.ancestor(of: primary, matching: find.byType(Scrollable)),
+                findsNothing);
+            final button = tester.getRect(primary);
+            final text = tester.getRect(primaryLabel);
+            expect(button.height, greaterThanOrEqualTo(56));
+            expect(button.left, greaterThanOrEqualTo(safe.left));
+            expect(button.top, greaterThanOrEqualTo(safe.top));
+            expect(button.right, lessThanOrEqualTo(safe.right));
+            expect(button.bottom, lessThanOrEqualTo(safe.bottom));
+            expect(text.left, greaterThanOrEqualTo(button.left));
+            expect(text.top, greaterThanOrEqualTo(button.top));
+            expect(text.right, lessThanOrEqualTo(button.right));
+            expect(text.bottom, lessThanOrEqualTo(button.bottom));
+            expect(primary.hitTestable(), findsOneWidget);
+            expect(primary.hitTestable(at: const Alignment(0, -0.8)), findsOneWidget);
+            expect(primary.hitTestable(at: const Alignment(0, 0.8)), findsOneWidget);
+            return button;
+          }
+
+          // Capture the initial viewport without scrolling the primary or
+          // secondary panel. The whole critical button must already fit.
+          final initialPrimary = requirePinnedPrimary();
+          expect(
+              MediaQuery.textScalerOf(tester.element(primary)).scale(10), 20);
           expect(Directionality.of(tester.element(primary)),
               arabic ? TextDirection.rtl : TextDirection.ltr);
-          await tester.ensureVisible(tools);
-          await tester.pump();
           final label = '${arabic ? 'ar' : 'en'}-${dark ? 'dark' : 'light'}';
           await _capture(tester, '$label-cockpit');
+          await tester.tap(primary);
+          await tester.pumpAndSettle();
+          expect(calls, ['stream']);
+
+          await tester.ensureVisible(tools);
+          await tester.pumpAndSettle();
+          // Scrolling a secondary panel cannot move or clip the footer.
+          expect(requirePinnedPrimary(), initialPrimary);
           expect(tester.getSize(tools).height, greaterThanOrEqualTo(48));
+          expect(tools.hitTestable(), findsOneWidget);
           await tester.tap(tools);
           await tester.pumpAndSettle();
           final option = find.byKey(const ValueKey('inspection-option-bench'));
           await tester.scrollUntilVisible(option, 80,
               scrollable: find.descendant(
-                of: find.byType(ListView), matching: find.byType(Scrollable),
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
               ));
           expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
           expect(Directionality.of(tester.element(option)),
               arabic ? TextDirection.rtl : TextDirection.ltr);
-          expect(calls, isEmpty);
+          expect(calls, ['stream']);
           await _capture(tester, '$label-tools');
           await tester.tap(option);
           await tester.pumpAndSettle();
-          expect(calls, ['bench']);
+          expect(calls, ['stream', 'bench']);
           expect(tester.takeException(), isNull);
         });
       }
@@ -219,17 +274,20 @@ void main() {
       final history = find.byKey(const ValueKey('inspection-option-history'));
       await tester.scrollUntilVisible(history, 150,
           scrollable: find.descendant(
-            of: find.byType(ListView), matching: find.byType(Scrollable),
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
           ));
       await tester.tap(history);
       await tester.pumpAndSettle();
       expect(calls, ['pause', 'history']);
     });
 
-    testWidgets('stale paused modal still requests explicit pause before review',
+    testWidgets(
+        'stale paused modal still requests explicit pause before review',
         (tester) async {
       final calls = <String>[];
-      final live = ValueNotifier<DetectionState>(_ready().copyWith(isStreaming: false));
+      final live =
+          ValueNotifier<DetectionState>(_ready().copyWith(isStreaming: false));
       addTearDown(live.dispose);
       await tester.pumpWidget(_hud(live.value, calls, liveState: live));
       final hud = find.byType(CameraHudOverlay, skipOffstage: false);
@@ -262,9 +320,11 @@ void main() {
       expect(calls, isEmpty);
       _staleStage('SAME_MODAL_STREAMING');
 
-      final analytics = find.byKey(const ValueKey('inspection-option-analytics'));
+      final analytics =
+          find.byKey(const ValueKey('inspection-option-analytics'));
       final scrollable = find.descendant(
-        of: modal, matching: find.byType(Scrollable),
+        of: modal,
+        matching: find.byType(Scrollable),
       );
       expect(scrollable, findsOneWidget);
       await tester.scrollUntilVisible(analytics, 150, scrollable: scrollable);
@@ -282,11 +342,15 @@ void main() {
       _staleStage('PAUSE_BEFORE_REVIEW');
     });
 
-    testWidgets('missing fix and sample preview do not imply safe road or recorded evidence',
+    testWidgets(
+        'missing fix and sample preview do not imply safe road or recorded evidence',
         (tester) async {
       final calls = <String>[];
-      await tester.pumpWidget(_hud(_ready().copyWith(
-          sampleTestMode: 1, sceneStatusText: 'SAMPLE 1: POTHOLE • PREVIEW'), calls));
+      await tester.pumpWidget(_hud(
+          _ready().copyWith(
+              sampleTestMode: 1,
+              sceneStatusText: 'SAMPLE 1: POTHOLE • PREVIEW'),
+          calls));
       expect(find.text('Sample preview'), findsOneWidget);
       expect(find.text('Preview only · not recorded'), findsOneWidget);
       expect(find.text('Speed —'), findsOneWidget);

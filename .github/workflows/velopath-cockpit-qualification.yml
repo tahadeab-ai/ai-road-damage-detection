@@ -2,7 +2,7 @@ name: VeloPath cockpit synthetic layout and interaction qualification (stacked P
 
 on:
   push:
-    branches: ['qual/velopath-cockpit-pr32-90698969-v1']
+    branches: ['qual/velopath-cockpit-pr32-087e0f12-v1']
     paths: ['.github/workflows/velopath-cockpit-qualification.yml']
 
 permissions:
@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   qualify:
-    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-cockpit-pr32-90698969-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-cockpit-pr32-087e0f12-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: velopath-cockpit-pr32-90698969-v1
+      group: velopath-cockpit-pr32-087e0f12-v1
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -33,8 +33,8 @@ jobs:
               return subprocess.check_output(["git",*args],text=True).strip()
           def need(ok):
               if not ok: raise ValueError("Exact frame qualification source HOLD")
-          base="906989692231821c6504bc5a25063d237212ffc5"
-          branch="refs/heads/qual/velopath-cockpit-pr32-90698969-v1"
+          base="087e0f1248ac1c7b27fef4cc08f1780c1a454543"
+          branch="refs/heads/qual/velopath-cockpit-pr32-087e0f12-v1"
           workflow=".github/workflows/velopath-cockpit-qualification.yml"
           head=git("rev-parse","HEAD")
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
@@ -43,10 +43,10 @@ jobs:
           need(event.get("sender",{}).get("login")=="tahadeab-ai" and event.get("sender",{}).get("id")==298242713)
           need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
           need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
-          allowed={"mobile_app/test/widget_test.dart":"M",".github/workflows/velopath-cockpit-qualification.yml":"M"}
-          preimages={"mobile_app/test/widget_test.dart":"dd9c851d6da000d9e0ebca2661dbe252d2a0981e",".github/workflows/velopath-cockpit-qualification.yml":"93fbd77f87bb2f5421315cf49020d95a3b6ef8fa"}
-          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c9c4f067b60b012b8805d9520d43d9a916ea18de","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"40fbe41a40c8e0e527fdfcf835b5772298241ff5","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2","mobile_app/test/frame_ownership_test.dart":"6ab9fd7a669db2d6df6bfa232e1396537a9a1b01","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"29f1aef9a789a9b2424c3e4d372f065fb5bbd774","mobile_app/test/widget_test.dart":"84bc3d4f7af67bbc1c934e01ba1772c99c033dff","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764"}
-          need(len(allowed)==2 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          allowed={"mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"M","mobile_app/test/widget_test.dart":"M",".github/workflows/velopath-cockpit-qualification.yml":"M"}
+          preimages={"mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"29f1aef9a789a9b2424c3e4d372f065fb5bbd774","mobile_app/test/widget_test.dart":"84bc3d4f7af67bbc1c934e01ba1772c99c033dff",".github/workflows/velopath-cockpit-qualification.yml":"9f78a09ab1e1198c89b75b6990e4cb44b5f3d4c5"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c9c4f067b60b012b8805d9520d43d9a916ea18de","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"40fbe41a40c8e0e527fdfcf835b5772298241ff5","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2","mobile_app/test/frame_ownership_test.dart":"6ab9fd7a669db2d6df6bfa232e1396537a9a1b01","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"bc13d5be4d12d2e77bfd1caa55795faee9cd9ef1","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"f20286e562af309980e20c2ba124a5da3e4fb40a","mobile_app/test/widget_test.dart":"1f767973ba655f95725cf443a85658deed3dd15f","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764"}
+          need(len(allowed)==3 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
           need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
           for path,digest in preimages.items():
               need(git("rev-parse",base+":"+path)==digest)
@@ -60,7 +60,7 @@ jobs:
               if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
           need(Path(workflow).is_file() and not Path(workflow).is_symlink() and git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
           need(not git("status","--porcelain"))
-          print("VELOPATH_COCKPIT_EXACT_SOURCE_PASS paths=2 pins=34")
+          print("VELOPATH_COCKPIT_EXACT_SOURCE_PASS paths=3 pins=34")
           PY
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
@@ -336,7 +336,7 @@ jobs:
           screens=root/"screens"
           expected=["en-light-cockpit.png","en-light-tools.png","en-dark-cockpit.png","en-dark-tools.png","ar-light-cockpit.png","ar-light-tools.png","ar-dark-cockpit.png","ar-dark-tools.png"]
           assert len(expected)==8 and {p.name for p in screens.iterdir()}==set(expected)
-          report={"head":git("rev-parse","HEAD"),"parent":"906989692231821c6504bc5a25063d237212ffc5","scope":"Actual synthetic Flutter widget renders; Cairo OFL fixture-only font, no physical camera or model, not Android system typography.","font":{"source":"https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo","sha256":"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964","license":"OFL-1.1","license_sha256":"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9"},"screenshots":[]}
+          report={"head":git("rev-parse","HEAD"),"parent":"087e0f1248ac1c7b27fef4cc08f1780c1a454543","scope":"Actual synthetic Flutter widget renders; Cairo OFL fixture-only font, no physical camera or model, not Android system typography.","font":{"source":"https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cairo","sha256":"667c987182391c91f4e57a2f455b1794fb5e3ee6ca4ef3383e86bb690fa9c964","license":"OFL-1.1","license_sha256":"a4554e1799d42e1405924b61eb0e0722ae1623b1f1f07f995348f96c496362a9"},"screenshots":[]}
           for name in sorted(expected):
               p=screens/name
               info=p.lstat()
@@ -370,14 +370,14 @@ jobs:
       - name: Retain only eight synthetic screenshots and receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: velopath-cockpit-synthetic-pr32-90698969-v1
+          name: velopath-cockpit-synthetic-pr32-087e0f12-v1
           path: ${{ runner.temp }}/velopath-cockpit-visual/screens/*
           if-no-files-found: error
           retention-days: 1
       - name: Retain only reviewed formatted source and receipt
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: velopath-cockpit-formatted-pr32-90698969-v1
+          name: velopath-cockpit-formatted-pr32-087e0f12-v1
           path: ${{ runner.temp }}/velopath-cockpit-visual/formatted-source/*
           if-no-files-found: error
           retention-days: 1
