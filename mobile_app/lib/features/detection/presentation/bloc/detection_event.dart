@@ -15,11 +15,21 @@ class InitializeDetectionSystem extends DetectionEvent {
 
 class ProcessCameraFrame extends DetectionEvent {
   final CameraImage image;
+  final int generation;
 
-  const ProcessCameraFrame(this.image);
+  const ProcessCameraFrame(this.image, {required this.generation});
 
   @override
-  List<Object?> get props => [image];
+  List<Object?> get props => [image, generation];
+}
+
+class CameraSourceChanged extends DetectionEvent {
+  final int generation;
+  final bool active;
+  const CameraSourceChanged(this.generation, this.active);
+
+  @override
+  List<Object?> get props => [generation, active];
 }
 
 class UpdateTelemetryData extends DetectionEvent {

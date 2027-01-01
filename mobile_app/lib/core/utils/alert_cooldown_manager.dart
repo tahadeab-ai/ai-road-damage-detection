@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'temporal_filter.dart';
@@ -20,6 +21,7 @@ class AlertCooldownManager {
 
   final Map<int, DateTime> _lastAlertByClass = {};
   bool _isPlayingAudio = false;
+  int _alertEpoch = 0;
   bool isMuted = false;
 
   static const Duration classCooldown = Duration(milliseconds: 5000);
@@ -37,12 +39,14 @@ class AlertCooldownManager {
     DateTime? timestamp,
   }) async {
     final now = timestamp ?? DateTime.now();
+    final epoch = _alertEpoch;
 
     // 1. Movement Gate: Suppress audio alarms if vehicle is stationary or parking (< 8 km/h)
     final bool isMoving = currentSpeedKmh >= minAlertSpeedKmh;
 
     for (final track in detections) {
       // Must be confirmed across >= 3 frames to avoid transient sensor noise
+      if (epoch != _alertEpoch) return;
       if (!track.isConfirmed) continue;
 
       final lastAlert = _lastAlertByClass[track.classId];
@@ -53,9 +57,7 @@ class AlertCooldownManager {
       if (track.confidence >= 0.50 && track.confidence < 0.70) {
         if (!onCooldown) {
           _lastAlertByClass[track.classId] = now;
-          try {
-            HapticFeedback.lightImpact();
-          } catch (_) {}
+          unawaited(_safeHaptic(HapticFeedback.lightImpact));
         }
       }
       // Tier 2: High severity (>= 0.70 on critical hazard) -> Chime + double haptic
@@ -64,45 +66,54 @@ class AlertCooldownManager {
           _lastAlertByClass[track.classId] = now;
 
           // Double haptic pulse
-          try {
-            HapticFeedback.heavyImpact();
-            Future.delayed(const Duration(milliseconds: 120), () {
-              try {
-                HapticFeedback.heavyImpact();
-              } catch (_) {}
-            });
-          } catch (_) {}
+          unawaited(_safeHaptic(HapticFeedback.heavyImpact));
+          unawaited(Future<void>.delayed(const Duration(milliseconds: 120), () async {
+            if (epoch == _alertEpoch) {
+              await _safeHaptic(HapticFeedback.heavyImpact);
+            }
+          }));
 
           // Play sound if not muted, vehicle moving, and audio channel free
           if (!isMuted && isMoving && !_isPlayingAudio) {
-            _playChime();
+            unawaited(_playChime(epoch));
           }
         }
       }
     }
   }
 
-  Future<void> _playChime() async {
+  Future<void> _safeHaptic(Future<void> Function() dispatch) async {
+    try { await dispatch(); } catch (_) {}
+  }
+
+  Future<void> _playChime(int epoch) async {
+    if (epoch != _alertEpoch) return;
     try {
       _isPlayingAudio = true;
       final player = audioPlayer;
       await player.stop();
+      if (epoch != _alertEpoch) return;
       await player.play(AssetSource('sounds/alert_chime.wav'), volume: 0.85);
-      player.onPlayerComplete.first.then((_) {
-        _isPlayingAudio = false;
-      });
+      if (epoch != _alertEpoch) return;
+      unawaited(player.onPlayerComplete.first.then((_) {
+        if (epoch == _alertEpoch) _isPlayingAudio = false;
+      }).catchError((Object _) {
+        if (epoch == _alertEpoch) _isPlayingAudio = false;
+      }));
     } catch (_) {
-      _isPlayingAudio = false;
+      if (epoch == _alertEpoch) _isPlayingAudio = false;
     }
   }
 
   /// Resets cooldowns (e.g., when driving session stops).
   void reset() {
+    ++_alertEpoch;
     _lastAlertByClass.clear();
     _isPlayingAudio = false;
   }
 
   void dispose() {
+    reset();
     _audioPlayer?.dispose();
     _audioPlayer = null;
   }

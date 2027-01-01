@@ -84,7 +84,7 @@ class DetectionState extends Equatable {
       fps: 0.0,
       gpsData: GpsData.empty,
       criticalHazardAlert: null,
-      confidenceThreshold: 0.15,
+      confidenceThreshold: 0.20,
       totalLoggedCount: 0,
       isMuted: false,
       isTorchOn: false,

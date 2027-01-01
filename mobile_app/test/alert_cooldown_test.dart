@@ -77,5 +77,25 @@ void main() {
         timestamp: now.add(const Duration(seconds: 2)),
       );
     });
+    testWidgets('reset retires a delayed second haptic', (tester) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calls = <Object?>[];
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      manager.isMuted = true;
+      final confirmed = TrackedDetection(
+        trackingId: 2, classId: 3, className: 'Pothole', confidence: 0.9,
+        smoothedRect: const Rect.fromLTWH(0.2, 0.5, 0.2, 0.2), streak: 3,
+      );
+      await manager.evaluateAlerts(detections: [confirmed], currentSpeedKmh: 0);
+      await tester.pump();
+      expect(calls, hasLength(1));
+      manager.reset();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(calls, hasLength(1));
+    });
   });
 }
