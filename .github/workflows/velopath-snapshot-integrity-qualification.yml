@@ -1,0 +1,392 @@
+name: VeloPath snapshot evidence integrity qualification
+
+on:
+  push:
+    branches: ['qual/velopath-snapshot-integrity-a554cc11-v1']
+    paths: ['.github/workflows/velopath-snapshot-integrity-qualification.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-snapshot-integrity-a554cc11-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: velopath-snapshot-integrity-a554cc11-v1
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact direct candidate and first branch push
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -I - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          def need(ok):
+              if not ok: raise ValueError("Exact snapshot qualification source HOLD")
+          base="a554cc11e67603c0c4cde84e7aa8b6927f1b9f98"
+          branch="refs/heads/qual/velopath-snapshot-integrity-a554cc11-v1"
+          workflow=".github/workflows/velopath-snapshot-integrity-qualification.yml"
+          head=git("rev-parse","HEAD")
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          need(head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==f"{head} {base}")
+          need(event.get("before")=="0"*40 and event.get("after")==head and event.get("created") is True and event.get("deleted") is False and event.get("ref")==branch)
+          need(event.get("sender",{}).get("login")=="tahadeab-ai" and event.get("sender",{}).get("id")==298242713)
+          need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+          need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
+          allowed={"mobile_app/lib/core/utils/snapshot_capture_service.dart":"M","mobile_app/test/snapshot_capture_service_test.dart":"A",".github/workflows/velopath-snapshot-integrity-qualification.yml":"A"}
+          preimages={"mobile_app/lib/core/utils/snapshot_capture_service.dart":"3d5994885b7c29ec5423796d83886a7bcdd7c951"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c355365eedb3cc7dd5110c53944420c2936a922e","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"ace10c3ff476751b36c294d6a1f65706f64d1ca0","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"5e01f92d4b3906efe9bc1267452c191ed2efbe74","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"0a17f196af85bb9f9c958f633f6975c19e4412e8","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"defcb414ca001b690e5d901331a145ba2b7bd7d5","mobile_app/test/alert_cooldown_test.dart":"b7458c787de0fbba88eb8e0a01ac619a95fa7c1a","mobile_app/test/full_pipeline_inference_test.dart":"a40757ea6ebbb7361a3c03ec6dadbb633a3596c6","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"d3213eb8768a82081dfee20c8b2baa1845e2c496","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"c85b4b9d98a2c63562be4999acfd281f12bb081a","mobile_app/test/widget_test.dart":"45238ad8c9d5ec2dc13b82b11bd3a5d6f03338ca","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/detection/domain/models/detection_result.dart":"e296926495a629a22d49b40383488fd6097d7661","mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0d6fe14400340939ea826a3ec4647bbb43a07ec8","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"315332d2fab5a5cf937c59c65154c485a3d7a4a2",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4","mobile_app/test/snapshot_capture_service_test.dart":"fbf90f41fc0988a946a4c0ccb5b82c097611a064"}
+          need(len(allowed)==3 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
+          for path,digest in preimages.items():
+              need(git("rev-parse",base+":"+path)==digest)
+          for path,status in allowed.items():
+              if status=="A": need(not git("ls-tree",base,path))
+          need(len(pins)==38)
+          for path,digest in pins.items():
+              p=Path(path)
+              need(p.is_file() and not p.is_symlink())
+              need(git("rev-parse","HEAD:"+path)==digest and git("hash-object","--no-filters",path)==digest)
+              if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
+          need(Path(workflow).is_file() and not Path(workflow).is_symlink() and git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
+          need(not git("status","--porcelain"))
+          print("VELOPATH_SNAPSHOT_INTEGRITY_EXACT_SOURCE_PASS paths=3 pins=38")
+          PY
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: false
+      - name: Format only reviewed Dart sources
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          flutter --version --machine > "$RUNNER_TEMP/velopath-snapshot-integrity-flutter-version.json"
+          python3 -B -I - "$RUNNER_TEMP/velopath-snapshot-integrity-flutter-version.json" <<'PY'
+          import json,sys
+          info=json.load(open(sys.argv[1]))
+          assert info["frameworkVersion"]=="3.29.0"
+          assert info["frameworkRevision"]=="35c388afb57ef061d06a39b537336c87e0e3d1b1"
+          assert info["engineRevision"]=="f73bfc4522dd0bc87bbcdb4bb3088082755c5e87"
+          print("VELOPATH_SNAPSHOT_INTEGRITY_FLUTTER_SDK_PASS")
+          PY
+          timeout --signal=TERM --kill-after=15s 180s flutter pub get --enforce-lockfile
+          dart format lib/core/utils/snapshot_capture_service.dart test/snapshot_capture_service_test.dart
+          dart format --output=none --set-exit-if-changed lib/core/utils/snapshot_capture_service.dart test/snapshot_capture_service_test.dart
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          git diff --cached --exit-code
+          python3 -B -I - <<'PY'
+          import subprocess
+          paths=["mobile_app/lib/core/utils/snapshot_capture_service.dart","mobile_app/test/snapshot_capture_service_test.dart"]
+          changed=set(subprocess.check_output(["git","diff","--name-status","--no-renames"],text=True).splitlines())
+          assert changed <= {"M\t"+p for p in paths}
+          print("VELOPATH_SNAPSHOT_INTEGRITY_FORMAT_SCOPE_PASS")
+          PY
+      - name: Freeze only exact formatted test inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          paths=["mobile_app/lib/core/utils/snapshot_capture_service.dart","mobile_app/test/snapshot_capture_service_test.dart"]
+          root=Path(os.environ["RUNNER_TEMP"])/"velopath-snapshot-integrity-formatted"
+          assert not root.exists() and not root.is_symlink()
+          root.mkdir(mode=0o700)
+          assert set(git("diff","--name-status","--no-renames").splitlines()) <= {"M\t"+p for p in paths}
+          assert not git("diff","--cached","--name-status")
+          receipt={"head":git("rev-parse","HEAD"),"parent":"a554cc11e67603c0c4cde84e7aa8b6927f1b9f98","scope":"Exact formatted source inputs for synthetic snapshot evidence tests only","files":[]}
+          for path in paths:
+              source=Path(path)
+              info=source.lstat()
+              assert stat.S_ISREG(info.st_mode) and 0<info.st_size<=65536
+              data=source.read_bytes()
+              assert len(data)==info.st_size
+              name=source.name
+              with (root/name).open("xb") as f: f.write(data)
+              receipt["files"].append({"path":path,"file":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":git("hash-object","--no-filters",path)})
+          with (root/"manifest.json").open("x",encoding="utf-8") as f: json.dump(receipt,f,indent=2)
+          assert len(list(root.iterdir()))==3
+          print("VELOPATH_SNAPSHOT_INTEGRITY_FORMATTED_INPUT_RECEIPT source=2")
+          PY
+      - name: Analyze locked inputs without building
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=15s 180s flutter analyze --no-pub
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          git diff --cached --exit-code
+          echo "VELOPATH_SNAPSHOT_INTEGRITY_ANALYZE_PASS"
+
+      - name: Execute exact eleven snapshot evidence tests
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import json,os,selectors,signal,subprocess,time
+          from pathlib import Path
+          def need(ok,stage):
+              if not ok:
+                  print("VELOPATH_SNAPSHOT_INTEGRITY_FILE_REPORT_HOLD_"+stage,flush=True)
+                  raise SystemExit(1)
+          report=Path(os.environ["RUNNER_TEMP"])/"velopath-snapshot-integrity-file-reporter.jsonl"
+          need(not report.exists() and not report.is_symlink(),"REPORT_EXISTS")
+          cap=4194304
+          buffers={"STDOUT":bytearray(),"STDERR":bytearray()}
+          cmd=["flutter","test","--no-pub","--reporter=silent","--file-reporter=json:"+str(report),"test/snapshot_capture_service_test.dart"]
+          process=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+          # Keep the direct child unreaped while any group signal is possible.
+          # waitid(WNOWAIT) observes exit without releasing its PID anchor.
+          deadline=time.monotonic()+420
+          selector=selectors.DefaultSelector()
+          selector.register(process.stdout,selectors.EVENT_READ,"STDOUT")
+          selector.register(process.stderr,selectors.EVENT_READ,"STDERR")
+          failure=None
+          cleanup="UNVERIFIED"
+          def exited():
+              status=os.waitid(os.P_PID,process.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)
+              if status is None: return False
+              if status.si_pid!=process.pid: raise RuntimeError("unexpected child receipt")
+              return True
+          try:
+              while True:
+                  if time.monotonic()>=deadline:
+                      failure="DEADLINE"; break
+                  if report.is_symlink() or (report.exists() and (not report.is_file() or report.stat().st_size>cap)):
+                      failure="REPORT_CAP"; break
+                  child_exited=exited()
+                  if not selector.get_map() and child_exited: break
+                  for key,_ in selector.select(timeout=0.1):
+                      chunk=os.read(key.fileobj.fileno(),65536)
+                      if not chunk:
+                          selector.unregister(key.fileobj); continue
+                      data=buffers[key.data]
+                      if len(data)+len(chunk)>cap:
+                          failure=key.data+"_CAP"; break
+                      data.extend(chunk)
+                  if failure: break
+          except (OSError,RuntimeError):
+              failure="CHILD_OBSERVATION"
+          finally:
+              selector.close()
+              # No poll()/wait() has occurred. Signal only the still-live,
+              # exactly retained process whose session/group are its own PID.
+              if failure:
+                  try:
+                      if not exited():
+                          if os.getpgid(process.pid)==process.pid and os.getsid(process.pid)==process.pid:
+                              if not exited():
+                                  os.killpg(process.pid,signal.SIGKILL)
+                      # A root that already exited is never used to authorize a signal.
+                  except (OSError,RuntimeError):
+                      pass
+              # No group signal is permitted after this first possible reap.
+              try:
+                  process.wait(timeout=10 if failure else max(0.001,deadline-time.monotonic()))
+                  try:
+                      os.killpg(process.pid,0) # non-signalling absence probe only
+                  except ProcessLookupError:
+                      cleanup="GROUP_ABSENT"
+                  except OSError:
+                      cleanup="GROUP_UNVERIFIED"
+                  else:
+                      cleanup="GROUP_PRESENT"
+              except (OSError,subprocess.TimeoutExpired):
+                  cleanup="ROOT_WAIT_UNVERIFIED"
+              process.stdout.close()
+              process.stderr.close()
+          print("VELOPATH_SNAPSHOT_INTEGRITY_CHILD_CLEANUP_"+cleanup,flush=True)
+          for stream,data in buffers.items():
+              counts={"BLANK":0,"ANSI":0,"JSON_OBJECT":0,"OTHER":0}
+              for line in data.splitlines():
+                  if not line.strip():
+                      counts["BLANK"]+=1
+                  elif b"\x1b" in line:
+                      counts["ANSI"]+=1
+                  else:
+                      try: parsed=json.loads(line)
+                      except (ValueError,UnicodeError): parsed=None
+                      counts["JSON_OBJECT" if type(parsed) is dict else "OTHER"]+=1
+              print(f"VELOPATH_SNAPSHOT_INTEGRITY_{stream}_DIAGNOSTIC BYTES={len(data)} ROWS={sum(counts.values())} "+ " ".join(f"{key}={value}" for key,value in counts.items()),flush=True)
+          print(f"VELOPATH_SNAPSHOT_INTEGRITY_FILE_REPORT_EXIT={process.returncode}",flush=True)
+          need(failure is None,failure or "PROCESS")
+          need(cleanup=="GROUP_ABSENT","CLEANUP")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          need(report.is_file() and not report.is_symlink() and 0<report.stat().st_size<=cap,"REPORT_BOUND")
+          raw=report.read_bytes()
+          need(raw.endswith(b"\n") and b"\r" not in raw,"REPORT_LINE_ENDINGS")
+          lines=raw[:-1].split(b"\n")
+          need(0<len(lines)<=1024 and all(0<len(x)<=65536 for x in lines),"REPORT_ROWS")
+          def unique(pairs):
+              out={}
+              for k,v in pairs:
+                  if k in out: raise ValueError("duplicate key")
+                  out[k]=v
+              return out
+          def bad_constant(_):
+              raise ValueError("non-JSON constant")
+          try: records=[json.loads(line.decode("utf-8","strict"),object_pairs_hook=unique,parse_constant=bad_constant) for line in lines]
+          except (ValueError,UnicodeError):
+              need(False,"REPORT_JSON")
+          allowed={"start","allSuites","suite","group","testStart","testDone","done","print","error"}
+          need(all(type(r) is dict and r.get("type") in allowed and type(r.get("time")) is int and r["time"]>=0 for r in records),"EVENT_TYPE")
+          need(records[0]["type"]=="start" and sum(r["type"]=="start" for r in records)==1,"START")
+          need(records[0].get("protocolVersion")=="0.1.1","PROTOCOL")
+          need(records[-1]["type"]=="done" and sum(r["type"]=="done" for r in records)==1,"DONE")
+          expected={"test/snapshot_capture_service_test.dart":["rejects incomplete and oversized tensors before directory or renderer","rejects nonfinite or out-of-range normalized float RGB before render","rejects nonfinite, degenerate and wholly invisible evidence geometry","snapshot copies the complete frame before the directory await","renderer null, exception or missing output never fabricates evidence","renderer cannot report an unrelated path or an empty output as evidence","float renderer failure does not generate fallback evidence","directory failure returns absence without a synthetic file","valid complete Int8 frame retains actual JPEG pixels and dimensions","valid complete normalized Float32 frame retains actual JPEG pixels","visible partially clipped confirmed track remains valid evidence"]}
+          need(len(expected)==1 and sum(len(names) for names in expected.values())==11 and all(len(set(names))==len(names) for names in expected.values()),"EXPECTED_INPUT")
+          exact_paths={Path(path).resolve():path for path in expected}
+          setup_suites=set()
+          suites=[r for r in records if r["type"]=="suite"]
+          all_suites=[r for r in records if r["type"]=="allSuites"]
+          need(len(suites)==1 and len(all_suites)==1 and all_suites[0].get("count")==1,"SUITE_COUNT")
+          suite_ids={}
+          for row in suites:
+              suite=row.get("suite",{})
+              need(type(suite) is dict and type(suite.get("path")) is str and type(suite.get("id")) is int,"SUITE_SHAPE")
+              path=Path(suite["path"]).resolve()
+              need(path in exact_paths and suite["id"] not in suite_ids and exact_paths[path] not in suite_ids.values(),"SUITE_PATH")
+              suite_ids[suite["id"]]=exact_paths[path]
+          starts={}
+          finished={}
+          known_failures=[]
+          errors=0
+          prints=0
+          for row in records:
+              if row["type"]=="testStart":
+                  test=row.get("test",{})
+                  need(type(test) is dict,"TEST_START_SHAPE")
+                  i=test.get("id")
+                  name=test.get("name")
+                  suite_id=test.get("suiteID")
+                  need(type(i) is int and i not in starts and type(name) is str and type(suite_id) is int and suite_id in suite_ids,"TEST_START")
+                  path=suite_ids[suite_id]
+                  hidden=False
+                  if name not in expected[path]:
+                      hidden=True
+                      if name.startswith("loading "):
+                          need(Path(name[len("loading "):]).resolve()==Path(path).resolve(),"LOADING_PATH")
+                          name="loading"
+                      else:
+                          need(path in setup_suites and name in {"(setUpAll)","(tearDownAll)"},"UNEXPECTED_TEST")
+                  entry=(path,name,hidden)
+                  need(entry not in starts.values(),"DUPLICATE_TEST")
+                  starts[i]=entry
+              elif row["type"]=="testDone":
+                  i=row.get("testID")
+                  need(type(i) is int and i in starts and i not in finished and type(row.get("hidden")) is bool,"TEST_DONE")
+                  path,name,hidden=starts[i]
+                  need(row["hidden"]==hidden,"HIDDEN_CLASS")
+                  result=row.get("result")
+                  skipped=row.get("skipped")
+                  need(result in {"success","failure","error"} and type(skipped) is bool,"RESULT_TYPE")
+                  if result!="success" or skipped:
+                      known_failures.append((path,name,result,skipped))
+                  finished[i]=row["hidden"]
+              elif row["type"]=="error":
+                  errors+=1
+              elif row["type"]=="print":
+                  need(type(row.get("testID")) is int and row["testID"] in starts and type(row.get("message")) is str,"PRINT_SCOPE")
+                  prints+=1
+          for path,name,result,skipped in known_failures[:20]:
+              print("VELOPATH_SNAPSHOT_INTEGRITY_SYNTHETIC_TEST_HOLD "+json.dumps({"suite":path,"name":name,"result":result,"skipped":skipped},separators=(",",":")))
+          print(f"VELOPATH_SNAPSHOT_INTEGRITY_REPORT_DIAGNOSTIC ERRORS={errors} PRINTS={prints} VISIBLE_DONE={sum(not h for h in finished.values())} HIDDEN_DONE={sum(finished.values())}")
+          need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
+          visible={(starts[i][0],starts[i][1]) for i in finished if not finished[i]}
+          hidden={(starts[i][0],starts[i][1]) for i in finished if finished[i]}
+          wanted={(path,name) for path,names in expected.items() for name in names}
+          want_hidden={(path,"loading") for path in expected}|{(path,name) for path in setup_suites for name in ("(setUpAll)","(tearDownAll)")}
+          need(visible==wanted and len(visible)==11 and hidden==want_hidden and len(hidden)==1 and set(finished)==set(starts),"EXACT_TESTS")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          for path,name in sorted(visible):
+              print("VELOPATH_SNAPSHOT_INTEGRITY_TEST_PASS "+json.dumps({"suite":path,"name":name},separators=(",",":")))
+          print("VELOPATH_SNAPSHOT_INTEGRITY_ACTUAL_SYNTHETIC_TESTS_PASS visible=11 hidden=1")
+          PY
+
+      - name: Verify exact final source and lock integrity (always)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          root=Path(os.environ["RUNNER_TEMP"])/"velopath-snapshot-integrity-formatted"
+          paths=["mobile_app/lib/core/utils/snapshot_capture_service.dart","mobile_app/test/snapshot_capture_service_test.dart"]
+          head=git("rev-parse","HEAD")
+          base="a554cc11e67603c0c4cde84e7aa8b6927f1b9f98"
+          assert head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==f"{head} {base}"
+          expected_pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"c355365eedb3cc7dd5110c53944420c2936a922e","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"ace10c3ff476751b36c294d6a1f65706f64d1ca0","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"5e01f92d4b3906efe9bc1267452c191ed2efbe74","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"0a17f196af85bb9f9c958f633f6975c19e4412e8","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"defcb414ca001b690e5d901331a145ba2b7bd7d5","mobile_app/test/alert_cooldown_test.dart":"b7458c787de0fbba88eb8e0a01ac619a95fa7c1a","mobile_app/test/full_pipeline_inference_test.dart":"a40757ea6ebbb7361a3c03ec6dadbb633a3596c6","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"d3213eb8768a82081dfee20c8b2baa1845e2c496","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"c85b4b9d98a2c63562be4999acfd281f12bb081a","mobile_app/test/widget_test.dart":"45238ad8c9d5ec2dc13b82b11bd3a5d6f03338ca","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/detection/domain/models/detection_result.dart":"e296926495a629a22d49b40383488fd6097d7661","mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0d6fe14400340939ea826a3ec4647bbb43a07ec8","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"315332d2fab5a5cf937c59c65154c485a3d7a4a2",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4","mobile_app/test/snapshot_capture_service_test.dart":"fbf90f41fc0988a946a4c0ccb5b82c097611a064"}
+          for path,digest in expected_pins.items():
+              p=Path(path)
+              assert p.is_file() and not p.is_symlink()
+              assert git("rev-parse","HEAD:"+path)==digest
+              if path not in paths:
+                  assert git("rev-parse",base+":"+path)==digest and git("hash-object","--no-filters",path)==digest
+          workflow=".github/workflows/velopath-snapshot-integrity-qualification.yml"
+          assert Path(workflow).is_file() and not Path(workflow).is_symlink()
+          assert git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow)
+          assert sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in {"mobile_app/lib/core/utils/snapshot_capture_service.dart":"M","mobile_app/test/snapshot_capture_service_test.dart":"A",".github/workflows/velopath-snapshot-integrity-qualification.yml":"A"}.items())
+          assert not git("diff","--cached","--name-status")
+          assert not git("ls-files","--others","--exclude-standard")
+          assert not any(Path("mobile_app/build").rglob("*.apk"))
+          if not root.exists() and not root.is_symlink():
+              # No successful formatter freeze: only a pristine exact source
+              # checkout may pass integrity. Never accept an unsealed rewrite.
+              assert not git("diff","--name-status","--no-renames")
+              for path in paths:
+                  assert git("hash-object","--no-filters",path)==expected_pins[path]
+              print("VELOPATH_SNAPSHOT_INTEGRITY_FINAL_RAW_SOURCE_PASS source=2 lock=exact")
+              raise SystemExit(0)
+          expected={"manifest.json",*[Path(p).name for p in paths]}
+          assert root.is_dir() and not root.is_symlink() and {p.name for p in root.iterdir()}==expected
+          manifest=root/"manifest.json"
+          assert stat.S_ISREG(manifest.lstat().st_mode) and 0<manifest.stat().st_size<=8192
+          receipt=json.loads(manifest.read_text(encoding="utf-8"))
+          assert set(receipt)=={"head","parent","scope","files"}
+          assert receipt["head"]==git("rev-parse","HEAD") and receipt["parent"]=="a554cc11e67603c0c4cde84e7aa8b6927f1b9f98"
+          assert receipt["scope"]=="Exact formatted source inputs for synthetic snapshot evidence tests only"
+          rows=receipt["files"]
+          assert len(rows)==2 and [row["path"] for row in rows]==paths
+          for row in rows:
+              assert set(row)=={"path","file","bytes","sha256","git"}
+              path=Path(row["path"])
+              assert row["file"]==path.name
+              asset=root/path.name
+              for p in (asset,path):
+                  assert stat.S_ISREG(p.lstat().st_mode) and 0<p.stat().st_size<=65536
+              data=path.read_bytes()
+              assert asset.read_bytes()==data and row["bytes"]==len(data) and row["sha256"]==hashlib.sha256(data).hexdigest() and row["git"]==git("hash-object","--no-filters",str(path))
+          assert set(git("diff","--name-status","--no-renames").splitlines()) <= {"M\t"+p for p in paths}
+          assert not git("diff","--cached","--name-status")
+          assert not git("ls-files","--others","--exclude-standard")
+          assert not any(Path("mobile_app/build").rglob("*.apk"))
+          print("VELOPATH_SNAPSHOT_INTEGRITY_FINAL_FORMATTED_SOURCE_PASS source=2 lock=exact")
+          PY
+      - name: Retain only exact formatted source and receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: velopath-snapshot-integrity-formatted-a554cc11-v1
+          path: ${{ runner.temp }}/velopath-snapshot-integrity-formatted/*
+          if-no-files-found: error
+          retention-days: 1

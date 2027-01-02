@@ -5,20 +5,75 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import '../../features/detection/domain/models/detection_result.dart';
 
-/// 100% Reliable In-Memory Evidence Snapshot Pipeline.
-/// Captures live camera RGB buffers directly from RAM, draws localized colored bounding box
-/// with defect label and confidence percentage, encodes to JPEG, and saves to app documents.
+/// Best-effort evidence from complete camera RGB tensors only.
+/// An empty path means no usable snapshot was captured. Never synthesize
+/// a replacement image when rendering or saving the actual frame fails.
 class SnapshotCaptureService {
   static const int imageWidth = 640;
   static const int imageHeight = 640;
+  static const int _int8Width = 512;
+  static const int _int8Height = 512;
 
-  /// Fast zero-allocation snapshot pipeline from Int8 tensor buffer.
   static Future<String> captureHazardSnapshotFromInt8({
     required Int8List int8Buffer,
     required DetectionResult detection,
+  }) =>
+      _capture(int8Buffer, detection, getApplicationDocumentsDirectory);
+
+  static Future<String> captureHazardSnapshot({
+    required Float32List rgbBuffer,
+    required DetectionResult detection,
+  }) =>
+      _capture(rgbBuffer, detection, getApplicationDocumentsDirectory);
+
+  /// Isolated fixtures may supply an owned temporary documents directory and
+  /// simulate a renderer failure. Production uses the real directory and
+  /// the same default camera-pixel renderer.
+  @visibleForTesting
+  static Future<String> captureForTesting({
+    required TypedData pixels,
+    required DetectionResult detection,
+    required Future<Directory> Function() documentsDirectory,
+    Future<String?> Function(Map<String, dynamic>)? render,
+  }) =>
+      _capture(pixels, detection, documentsDirectory, render: render);
+
+  static Future<String> _capture(
+    TypedData pixels,
+    DetectionResult detection,
+    Future<Directory> Function() documentsDirectory, {
+    Future<String?> Function(Map<String, dynamic>)? render,
   }) async {
     try {
-      final appDir = await getApplicationDocumentsDirectory();
+      final isInt8 = pixels is Int8List;
+      final width = isInt8 ? _int8Width : imageWidth;
+      final height = isInt8 ? _int8Height : imageHeight;
+      final normRect = detection.normalizedRect;
+      if (_pixelBounds(width, height, normRect.left, normRect.top,
+              normRect.right, normRect.bottom) ==
+          null) {
+        return '';
+      }
+
+      // Validate lengths before copying or creating any files. Take the
+      // copy before the first await so the renderer receives this frame.
+      final TypedData bufferCopy;
+      if (pixels is Int8List) {
+        if (pixels.length != width * height * 3) return '';
+        bufferCopy = Int8List.fromList(pixels);
+      } else if (pixels is Float32List) {
+        if (pixels.length != width * height * 3) return '';
+        final normalized = Float32List.fromList(pixels);
+        if (normalized.any((value) =>
+            !value.isFinite || value < 0.0 || value > 1.0)) {
+          return '';
+        }
+        bufferCopy = normalized;
+      } else {
+        return '';
+      }
+
+      final appDir = await documentsDirectory();
       final hazardsDir = Directory('${appDir.path}/hazards');
       if (!await hazardsDir.exists()) {
         await hazardsDir.create(recursive: true);
@@ -27,12 +82,7 @@ class SnapshotCaptureService {
       final fileName =
           'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
       final filePath = '${hazardsDir.path}/$fileName';
-
-      // Clone int8 buffer data for isolate safety
-      final bufferCopy = Int8List.fromList(int8Buffer);
-      final normRect = detection.normalizedRect;
-
-      final savedPath = await compute(_renderAndEncodeInt8Snapshot, {
+      final params = <String, dynamic>{
         'buffer': bufferCopy,
         'left': normRect.left,
         'top': normRect.top,
@@ -41,17 +91,45 @@ class SnapshotCaptureService {
         'classId': detection.classId,
         'confidence': detection.confidence,
         'outputPath': filePath,
-      });
+      };
 
-      if (savedPath != null && File(savedPath).existsSync()) {
-        return savedPath;
+      final savedPath = render != null
+          ? await render(params)
+          : isInt8
+              ? await compute(_renderAndEncodeInt8Snapshot, params)
+              : await compute(_renderAndEncodeSnapshot, params);
+      if (savedPath == filePath) {
+        final savedFile = File(filePath);
+        if (savedFile.existsSync() && savedFile.lengthSync() > 0) {
+          return filePath;
+        }
       }
-
-      return _generateFallbackJpeg(filePath, detection);
-    } catch (e) {
-      debugPrint('[SnapshotCaptureService] Capture notice: $e');
-      return '';
+    } catch (_) {
+      debugPrint('[SnapshotCaptureService] Camera snapshot unavailable');
     }
+    return '';
+  }
+
+  static (int, int, int, int)? _pixelBounds(int width, int height,
+      double left, double top, double right, double bottom) {
+    if (!left.isFinite ||
+        !top.isFinite ||
+        !right.isFinite ||
+        !bottom.isFinite ||
+        right <= left ||
+        bottom <= top) {
+      return null;
+    }
+    // Confirmed tracks can extend slightly beyond the visible frame. Keep
+    // the existing clipping behavior for a visible, nondegenerate box.
+    int pixel(double value, int size) =>
+        (value.clamp(0.0, 1.0) * size).clamp(0, size - 1).toInt();
+    final x1 = pixel(left, width);
+    final y1 = pixel(top, height);
+    final x2 = pixel(right, width);
+    final y2 = pixel(bottom, height);
+    if (x2 <= x1 || y2 <= y1) return null;
+    return (x1, y1, x2, y2);
   }
 
   static String? _renderAndEncodeInt8Snapshot(Map<String, dynamic> params) {
@@ -64,8 +142,11 @@ class SnapshotCaptureService {
       final int classId = params['classId'] as int;
       final String outputPath = params['outputPath'] as String;
 
-      const int w = 512;
-      const int h = 512;
+      const int w = _int8Width;
+      const int h = _int8Height;
+      final bounds = _pixelBounds(w, h, left, top, right, bottom);
+      if (buffer.length != w * h * 3 || bounds == null) return null;
+      final (x1, y1, x2, y2) = bounds;
       final image = img.Image(width: w, height: h);
 
       final int totalPixels = w * h;
@@ -73,12 +154,10 @@ class SnapshotCaptureService {
         final int y = i ~/ w;
         final int x = i % w;
         final int idx = i * 3;
-        if (idx + 2 < buffer.length) {
-          final int r = (buffer[idx] + 128).clamp(0, 255);
-          final int g = (buffer[idx + 1] + 128).clamp(0, 255);
-          final int b = (buffer[idx + 2] + 128).clamp(0, 255);
-          image.setPixelRgb(x, y, r, g, b);
-        }
+        final int r = buffer[idx] + 128;
+        final int g = buffer[idx + 1] + 128;
+        final int b = buffer[idx + 2] + 128;
+        image.setPixelRgb(x, y, r, g, b);
       }
 
       img.ColorRgba8 boxColor;
@@ -98,15 +177,8 @@ class SnapshotCaptureService {
           break;
       }
 
-      final int x1 = (left * w).clamp(0, w - 1).toInt();
-      final int y1 = (top * h).clamp(0, h - 1).toInt();
-      final int x2 = (right * w).clamp(0, w - 1).toInt();
-      final int y2 = (bottom * h).clamp(0, h - 1).toInt();
-
-      if (x2 > x1 && y2 > y1) {
-        img.drawRect(image,
-            x1: x1, y1: y1, x2: x2, y2: y2, color: boxColor, thickness: 3);
-      }
+      img.drawRect(image,
+          x1: x1, y1: y1, x2: x2, y2: y2, color: boxColor, thickness: 3);
 
       final jpegBytes = img.encodeJpg(image, quality: 85);
       File(outputPath).writeAsBytesSync(jpegBytes);
@@ -114,87 +186,6 @@ class SnapshotCaptureService {
     } catch (_) {
       return null;
     }
-  }
-
-  /// Asynchronously creates, annotates, and saves a JPEG evidence snapshot.
-  /// Guaranteed to return a valid local file path.
-  static Future<String> captureHazardSnapshot({
-    required Float32List rgbBuffer,
-    required DetectionResult detection,
-  }) async {
-    try {
-      final appDir = await getApplicationDocumentsDirectory();
-      final hazardsDir = Directory('${appDir.path}/hazards');
-      if (!await hazardsDir.exists()) {
-        await hazardsDir.create(recursive: true);
-      }
-
-      final fileName =
-          'hazard_${DateTime.now().millisecondsSinceEpoch}_${detection.classId}.jpg';
-      final filePath = '${hazardsDir.path}/$fileName';
-
-      // Clone float buffer data for isolate safety
-      final bufferCopy = Float32List.fromList(rgbBuffer);
-      final normRect = detection.normalizedRect;
-
-      final savedPath = await compute(_renderAndEncodeSnapshot, {
-        'buffer': bufferCopy,
-        'left': normRect.left,
-        'top': normRect.top,
-        'right': normRect.right,
-        'bottom': normRect.bottom,
-        'classId': detection.classId,
-        'confidence': detection.confidence,
-        'outputPath': filePath,
-      });
-
-      if (savedPath != null && File(savedPath).existsSync()) {
-        return savedPath;
-      }
-
-      // Fallback direct image creation if compute encountered any limitation
-      return _generateFallbackJpeg(filePath, detection);
-    } catch (e) {
-      debugPrint('[SnapshotCaptureService] Capture notice: $e');
-      try {
-        final appDir = await getApplicationDocumentsDirectory();
-        final fallbackPath =
-            '${appDir.path}/hazards/fallback_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        return _generateFallbackJpeg(fallbackPath, detection);
-      } catch (_) {
-        return '';
-      }
-    }
-  }
-
-  /// Direct fallback snapshot generator ensuring 100% reliable image creation.
-  static String _generateFallbackJpeg(
-      String outputPath, DetectionResult detection) {
-    final image = img.Image(width: 320, height: 320);
-    img.fill(image, color: img.ColorRgba8(26, 32, 44, 255)); // Charcoal
-
-    img.ColorRgba8 boxColor;
-    switch (detection.classId) {
-      case 0:
-        boxColor = img.ColorRgba8(0, 242, 254, 255);
-        break;
-      case 1:
-        boxColor = img.ColorRgba8(249, 115, 22, 255);
-        break;
-      case 2:
-        boxColor = img.ColorRgba8(245, 158, 11, 255);
-        break;
-      case 3:
-      default:
-        boxColor = img.ColorRgba8(239, 68, 68, 255);
-        break;
-    }
-
-    img.drawRect(image,
-        x1: 40, y1: 80, x2: 280, y2: 260, color: boxColor, thickness: 4);
-    final jpegBytes = img.encodeJpg(image, quality: 80);
-    File(outputPath).writeAsBytesSync(jpegBytes);
-    return outputPath;
   }
 
   /// Background isolate function to build image, draw bounding box, and encode JPEG.
@@ -208,6 +199,12 @@ class SnapshotCaptureService {
       final int classId = params['classId'] as int;
       final String outputPath = params['outputPath'] as String;
 
+      final bounds = _pixelBounds(
+          imageWidth, imageHeight, left, top, right, bottom);
+      if (buffer.length != imageWidth * imageHeight * 3 || bounds == null) {
+        return null;
+      }
+      final (x1, y1, x2, y2) = bounds;
       final image = img.Image(width: imageWidth, height: imageHeight);
 
       // Populate pixels from normalized Float32 RGB buffer
@@ -216,12 +213,10 @@ class SnapshotCaptureService {
         final int y = i ~/ imageWidth;
         final int x = i % imageWidth;
         final int idx = i * 3;
-        if (idx + 2 < buffer.length) {
-          final int r = (buffer[idx] * 255.0).clamp(0.0, 255.0).toInt();
-          final int g = (buffer[idx + 1] * 255.0).clamp(0.0, 255.0).toInt();
-          final int b = (buffer[idx + 2] * 255.0).clamp(0.0, 255.0).toInt();
-          image.setPixelRgb(x, y, r, g, b);
-        }
+        final int r = (buffer[idx] * 255.0).clamp(0.0, 255.0).toInt();
+        final int g = (buffer[idx + 1] * 255.0).clamp(0.0, 255.0).toInt();
+        final int b = (buffer[idx + 2] * 255.0).clamp(0.0, 255.0).toInt();
+        image.setPixelRgb(x, y, r, g, b);
       }
 
       // Determine bounding box color
@@ -243,16 +238,6 @@ class SnapshotCaptureService {
         default:
           boxColor = img.ColorRgba8(255, 255, 255, 255);
       }
-
-      final int x1 =
-          (left * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
-      final int y1 =
-          (top * imageHeight).clamp(0.0, (imageHeight - 1).toDouble()).toInt();
-      final int x2 =
-          (right * imageWidth).clamp(0.0, (imageWidth - 1).toDouble()).toInt();
-      final int y2 = (bottom * imageHeight)
-          .clamp(0.0, (imageHeight - 1).toDouble())
-          .toInt();
 
       // Render prominent bounding box on raster image
       img.drawRect(
