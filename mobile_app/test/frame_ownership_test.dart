@@ -54,11 +54,13 @@ class _DelayedEngine extends TfliteEngine {
   int gateCalls = 0;
   bool roadSurface = true;
   bool ready = true;
+  int initializeCalls = 0;
   Completer<void>? initialLoad;
   @override
   bool get isInitialized => ready;
   @override
   Future<void> initialize() async {
+    initializeCalls++;
     final load = initialLoad;
     if (load != null) await load.future;
     ready = true;
@@ -495,5 +497,108 @@ void main() {
     f.bloc.submitCameraFrame(_Frame());
     await pumpEventQueue();
     expect(f.engine.calls, isEmpty);
+  });
+
+  test('initialization failure survives camera source changes until explicit retry',
+      () async {
+    final f = _Fixture();
+    addTearDown(f.cleanup);
+    f.engine.ready = false;
+    f.engine.initialLoad = Completer<void>();
+    f.bloc.setCameraSourceActive(false);
+    await _until(() => f.bloc.state.sceneStatusText == 'PAUSED');
+    f.bloc.add(const InitializeDetectionSystem());
+    await _until(() => f.engine.initializeCalls == 1);
+    f.engine.initialLoad!.completeError(StateError('synthetic init failure'));
+    await _until(() => f.bloc.state.lastPipelineError != null);
+    final failure = f.bloc.state.lastPipelineError;
+    expect(failure, 'Init: Bad state: synthetic init failure');
+    expect(f.bloc.state.isInitialized, isFalse);
+    expect(f.bloc.state.isStreaming, isFalse);
+
+    f.bloc.setCameraSourceActive(true);
+    await pumpEventQueue();
+    // DrivingDetectorScreen exposes Retry when !isInitialized and this
+    // error is non-null; camera activation must leave that predicate true.
+    expect(f.bloc.state.isInitialized, isFalse);
+    expect(f.bloc.state.lastPipelineError, failure);
+    expect(f.bloc.state.detections, isEmpty);
+    expect(f.bloc.state.isRoadDetected, isFalse);
+    f.bloc.submitCameraFrame(_Frame());
+    await pumpEventQueue();
+    expect(f.engine.calls, isEmpty);
+
+    f.bloc.setCameraSourceActive(false);
+    await pumpEventQueue();
+    expect(f.bloc.state.lastPipelineError, failure);
+    f.bloc.setCameraSourceActive(true);
+    await pumpEventQueue();
+    expect(f.bloc.state.lastPipelineError, failure);
+
+    f.engine.initialLoad = Completer<void>();
+    f.bloc.add(const InitializeDetectionSystem());
+    await _until(() => f.engine.initializeCalls == 2);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.isInitialized, isFalse);
+    f.engine.initialLoad!.complete();
+    await _until(() => f.bloc.state.isInitialized);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.isStreaming, isFalse);
+    expect(f.engine.calls, isEmpty);
+
+    f.bloc.add(const ToggleDetectionStreaming(true));
+    await _until(() => f.bloc.state.isStreaming);
+    final frame = await f.nextFrame();
+    frame.result.complete([]);
+    await _until(() => !f.bloc.isProcessingFrame);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.isRoadDetected, isTrue);
+  });
+
+  test('initialized frame and sample failures clear on preview reset and recovery',
+      () async {
+    final f = _Fixture();
+    addTearDown(f.cleanup);
+    await f.start();
+
+    final brokenFrame = await f.nextFrame();
+    brokenFrame.result.completeError(StateError('synthetic frame failure'));
+    await _until(() => !f.bloc.isProcessingFrame &&
+        f.bloc.state.lastPipelineError != null);
+    expect(f.bloc.state.lastPipelineError, 'Bad state: synthetic frame failure');
+    expect(f.bloc.state.sceneStatusText, 'FRAME UNAVAILABLE');
+
+    f.bloc.setCameraSourceActive(false);
+    await _until(() => f.bloc.state.sceneStatusText == 'PAUSED');
+    expect(f.bloc.state.lastPipelineError, isNull);
+    f.bloc.setCameraSourceActive(true);
+    await _until(() => f.bloc.state.sceneStatusText == 'ROAD SCANNING');
+    final frame = await f.nextFrame();
+    frame.result.complete([]);
+    await _until(() => !f.bloc.isProcessingFrame);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.isRoadDetected, isTrue);
+
+    f.pendingDecode = Completer<void>();
+    f.bloc.add(CycleSampleTestMode());
+    await _until(() => f.samples.length == 1);
+    f.pendingDecode!.completeError(StateError('synthetic sample failure'));
+    await _until(() => !f.bloc.isProcessingFrame &&
+        f.bloc.state.lastPipelineError != null);
+    expect(f.bloc.state.lastPipelineError, 'Sample unavailable');
+    expect(f.bloc.state.sceneStatusText, 'SAMPLE UNAVAILABLE');
+
+    f.pendingDecode = null;
+    f.bloc.add(CycleSampleTestMode());
+    await _until(() => f.engine.calls.length == 3);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.sampleTestMode, 2);
+    final sample = f.engine.calls.last;
+    expect(sample.bench, isTrue);
+    sample.result.complete([_hazard]);
+    await _until(() => !f.bloc.isProcessingFrame);
+    expect(f.bloc.state.lastPipelineError, isNull);
+    expect(f.bloc.state.detections, [_hazard]);
+    expect(f.repository.writes, isEmpty);
   });
 }
