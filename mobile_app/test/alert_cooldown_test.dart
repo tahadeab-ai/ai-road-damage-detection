@@ -101,18 +101,23 @@ void main() {
         (tester, manager, player) async {
       final hold = Completer<void>();
       player.nextPlay = hold;
+      _audioDiagnostic('HOLD_ARMED');
       await manager.evaluateAlerts(
         detections: [_criticalTrack()],
         currentSpeedKmh: 45,
       );
       await tester.pump();
+      _audioDiagnostic('INITIAL_PUMPED');
       expect(player.calls, ['stop', 'play-start']);
       expect(player.sounding, isFalse);
 
+      _audioDiagnostic('INITIAL_ASSERTED');
       manager.reset();
       expect(player.calls, ['stop', 'play-start', 'stop']);
+      _audioDiagnostic('RESET_ASSERTED');
       manager.reset(); // Coalesce another reset while the same player drains.
       expect(player.calls, ['stop', 'play-start', 'stop']);
+      _audioDiagnostic('COALESCE_ASSERTED');
       await manager.evaluateAlerts(
         detections: [_criticalTrack()],
         currentSpeedKmh: 45,
@@ -122,77 +127,97 @@ void main() {
       // play and its post-settlement stop both finish.
       expect(player.calls, ['stop', 'play-start', 'stop']);
 
+      _audioDiagnostic('NEW_RESERVED_ASSERTED');
       hold.complete();
       await tester.pump();
+      _audioDiagnostic('SETTLED_PUMPED');
       expect(player.calls, [
         'stop', 'play-start', 'stop', 'play-settled',
         'stop', 'stop', 'play-start', 'play-settled',
       ]);
       expect(player.sounding, isTrue);
+      _audioDiagnostic('SETTLED_ASSERTED');
       await tester.pump();
       // There is no late stop aimed at the newer chime.
       expect(player.calls.last, 'play-settled');
 
+      _audioDiagnostic('NO_LATE_STOP_ASSERTED');
       manager.reset();
       await tester.pump();
       expect(player.sounding, isFalse);
+      _audioDiagnostic('FINAL_STOP_ASSERTED');
       manager.dispose();
       await tester.pump(const Duration(milliseconds: 150));
       expect(player.calls.last, 'dispose');
-    });
+      _audioDiagnostic('DISPOSE_ASSERTED');
+    }, diagnostic: true);
 
     _ownedAudioWidgetTest('dispose waits for pending play and stops captured player',
         (tester, manager, player) async {
       final hold = Completer<void>();
       player.nextPlay = hold;
+      _audioDiagnostic('HOLD_ARMED');
       await manager.evaluateAlerts(
         detections: [_criticalTrack()],
         currentSpeedKmh: 45,
       );
       await tester.pump();
+      _audioDiagnostic('INITIAL_PUMPED');
       manager.dispose();
       await tester.pump();
+      _audioDiagnostic('DISPOSE_PUMPED');
       expect(player.calls, ['stop', 'play-start', 'stop']);
       expect(player.disposed, isFalse);
 
+      _audioDiagnostic('PENDING_ASSERTED');
       hold.complete();
       await tester.pump(const Duration(milliseconds: 150));
+      _audioDiagnostic('SETTLED_PUMPED');
       expect(player.calls, [
         'stop', 'play-start', 'stop', 'play-settled', 'stop', 'dispose',
       ]);
       expect(player.sounding, isFalse);
       expect(player.disposed, isTrue);
-    });
+      _audioDiagnostic('DISPOSE_ASSERTED');
+    }, diagnostic: true);
 
     _ownedAudioWidgetTest('uncertain post-play stop blocks a new epoch chime',
         (tester, manager, player) async {
       final hold = Completer<void>();
       player.nextPlay = hold;
+      _audioDiagnostic('HOLD_ARMED');
       await manager.evaluateAlerts(
         detections: [_criticalTrack()],
         currentSpeedKmh: 45,
       );
       await tester.pump();
+      _audioDiagnostic('INITIAL_PUMPED');
       manager.reset();
       // The immediate stop was successful; fail the follow-up stop only.
       player.failNextStop = true;
+      _audioDiagnostic('RESET_FAILURE_ARMED');
       await manager.evaluateAlerts(
         detections: [_criticalTrack()],
         currentSpeedKmh: 45,
       );
       hold.complete();
+      _audioDiagnostic('HOLD_RELEASED');
       await tester.pump();
+      _audioDiagnostic('SETTLED_PUMPED');
       expect(player.calls, [
         'stop', 'play-start', 'stop', 'play-settled', 'stop-failed',
       ]);
       // The held old play can have reached the platform. No claim of silence,
       // but no newer play is dispatched while retirement is uncertain.
       expect(player.sounding, isTrue);
+      _audioDiagnostic('BLOCK_ASSERTED');
       manager.dispose();
       await tester.pump(const Duration(milliseconds: 150));
+      _audioDiagnostic('DISPOSE_PUMPED');
       expect(player.sounding, isFalse);
       expect(player.calls.last, 'dispose');
-    });
+      _audioDiagnostic('DISPOSE_ASSERTED');
+    }, diagnostic: true);
     _ownedAudioWidgetTest('reset stops retained player after an unversioned completion',
         (tester, manager, player) async {
       await manager.evaluateAlerts(
@@ -241,25 +266,36 @@ void _ownedAudioWidgetTest(
     WidgetTester,
     AlertCooldownManager,
     _HeldAudioPlayer,
-  ) body,
-) {
+  ) body, {
+  bool diagnostic = false,
+}) {
   testWidgets(description, (tester) async {
     final player = _HeldAudioPlayer();
     final manager = AlertCooldownManager(player: player);
     manager.isMuted = false;
     try {
+      if (diagnostic) _audioDiagnostic('BODY_ENTER');
       await body(tester, manager, player);
+      if (diagnostic) _audioDiagnostic('BODY_COMPLETE');
     } finally {
+      if (diagnostic) _audioDiagnostic('CLEANUP_ENTER');
       player.releasePending();
       manager.dispose();
       // One bounded fake-time pump retires the existing 120ms haptic timer
       // and all queued fake-player operations. No cross-zone await or retry.
       await tester.pump(const Duration(milliseconds: 150));
+      if (diagnostic) _audioDiagnostic('CLEANUP_PUMPED');
       expect(player.disposal.isCompleted, isTrue);
       expect(player.disposed, isTrue);
       expect(player.sounding, isFalse);
+      if (diagnostic) _audioDiagnostic('CLEANUP_COMPLETE');
     }
   });
+}
+
+void _audioDiagnostic(String stage) {
+  // ignore: avoid_print
+  print('VELOPATH_HELD_AUDIO_STAGE_$stage');
 }
 
 TrackedDetection _criticalTrack() => TrackedDetection(
