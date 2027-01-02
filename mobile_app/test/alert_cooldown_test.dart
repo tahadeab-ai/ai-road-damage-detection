@@ -352,7 +352,10 @@ class _ZoneOwnedCompletionStream<T> extends Stream<T> {
       cancelOnError: cancelOnError,
     );
     if (_closed) {
-      scheduleMicrotask(() => unawaited(controller.close()));
+      // Allocate the done receipt before a synchronous cancel/close can
+      // switch StreamController.done to Dart's shared root-zone nullFuture.
+      final done = controller.done;
+      scheduleMicrotask(() => unawaited(_closeController(controller, done)));
     } else {
       _active.add(controller);
     }
@@ -375,6 +378,18 @@ class _ZoneOwnedCompletionStream<T> extends Stream<T> {
     }
   }
 
+  Future<void> _closeController(
+    StreamController<T> controller,
+    Future<void> done,
+  ) async {
+    // Preserve the exact preallocated controller receipt, and wait for its
+    // actual onCancel/done settlement. Do not synthesize completion.
+    if (!identical(controller.close(), done)) {
+      throw StateError('Synthetic completion close receipt changed');
+    }
+    await done;
+  }
+
   Future<void> close() {
     if (_emitting) {
       throw StateError('Synthetic completion stream is emitting');
@@ -383,8 +398,9 @@ class _ZoneOwnedCompletionStream<T> extends Stream<T> {
     if (prior != null) return prior;
     _closed = true;
     return _closeFuture = Future.wait<void>(
-      List.of(_active).map((controller) async {
-        await controller.close();
+      List.of(_active).map((controller) {
+        final done = controller.done;
+        return _closeController(controller, done);
       }),
     ).then<void>((_) {});
   }
