@@ -1,13 +1,13 @@
 <div align="center">
 
-# 🏛️ VeloPath AI (v2.4.0 Turbo)
-### Autonomous Road Surface Intelligence & Real-Time Hazard Telemetry Platform
-**منصة الذكاء الاصطناعي المستقلة لاكتشاف أضرار الطرق والرصد الحركي اللحظي للبلديات والأساطيل**
+# VeloPath AI — On-Device Road-Damage Inspection
+### Flutter Android, YOLO11n, TFLite and RDD2022
+**تطبيق تجريبي لاكتشاف أضرار الطرق محليًا وتحليل سجلات الفحص**
 
 <br>
 
 <p align="center">
-  <img src="docs/assets/velopath_hero_banner.png" alt="VeloPath AI Hero Banner" width="100%">
+  <img src="docs/assets/velopath_hero_banner.png" alt="Archived VeloPath AI promotional banner" width="100%">
 </p>
 
 [![Latest release](https://img.shields.io/github/v/release/tahadeab-ai/ai-road-damage-detection?style=for-the-badge&logo=github)](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/latest)
@@ -19,13 +19,18 @@
 
 <br>
 
-### ⚡ Published Android APKs
+*Archived promotional banner; not a current-release screenshot or a validated road-safety claim.*
+
+### Download Android APK
 
 | Build Variant | Version | Target Architecture | Direct 1-Click Download | SHA-256 Checksum |
 | :--- | :---: | :---: | :---: | :---: |
-| 🚀 **VeloPath AI Turbo** | **`v2.4.0`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.4.0-turbo.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk.sha256) |
-| 🛡️ **VeloPath AI Stable Baseline** | **`v2.3.1`** | `android-arm64` | [📥 **Download VeloPath-AI-v2.3.1-stable.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk.sha256) |
-| 📦 **RoadGuard AI v1.1.1 (Legacy)** | **`v1.1.1`** | `android-arm64` | [📥 **Download roadguard-ai-v1.1.1.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v1.1.1/roadguard-ai-v1.1.1.apk) | `a8cebfc9...` |
+| **VeloPath AI (latest published release)** | **`v2.5.0`** | `android-arm64` | [Download VeloPath-AI-v2.5.0-arm64.apk](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.5.0/VeloPath-AI-v2.5.0-arm64.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.5.0/VeloPath-AI-v2.5.0-arm64.apk.sha256) |
+| VeloPath AI Turbo (historical) | `v2.4.0` | `android-arm64` | [📥 **Download VeloPath-AI-v2.4.0-turbo.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk.sha256) |
+| VeloPath AI Stable Baseline (historical) | `v2.3.1` | `android-arm64` | [📥 **Download VeloPath-AI-v2.3.1-stable.apk**](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk) | [Checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.3.1-stable-checkpoint/VeloPath-AI-v2.3.1-stable.apk.sha256) |
+| RoadGuard AI (legacy release notes) | `v1.1.1` | — | [Historical release](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/tag/v1.1.1) — APK not currently attached | — |
+
+**v2.5.0 APK:** 18,853,462 bytes (17.98 MiB). GitHub release asset SHA-256: `e18766b5b5049651be82cad2c92284f8a5e196fc5fa4bcc9e33d9f6df4a9621a`. These are published asset metadata, not a new independent APK or device test. The released APK is separate from unreleased development branches.
 
 🤗 **Pretrained TFLite Models:** [tahadhiab/velopath-road-damage-yolo11](https://huggingface.co/tahadhiab/velopath-road-damage-yolo11) (`road_damage_yolo11n_float16.tflite`, `yolo11n_int8.tflite`)
 
@@ -33,39 +38,41 @@
 
 ---
 
-## 📋 Executive Overview
+## Road-Damage Detection Overview
 
 **VeloPath AI** is an edge-first prototype for road-damage detection and inspection telemetry.
 
-The repository includes [RDD2022 training and evaluation notebooks](notebooks/), a Flutter Android app with local TFLite inference, and a Rust edge component. The Android engine selects a model from its packaged assets and reads the active tensor type and shape at runtime. Optional telemetry synchronization is separate from local inference. Road-distance and severity estimates are illustrative, not validated measurements.
+The repository includes [RDD2022 training and evaluation notebooks](notebooks/), a Flutter Android app with local TFLite inference, and a Rust edge component. The Android engine selects a model from its packaged assets and reads the active tensor type and shape at runtime. Optional telemetry synchronization is separate from local inference. Road-distance, severity and road-health estimates are illustrative, not validated measurements. This is a research prototype for inspection, not a driver-assistance, emergency-warning, or certified road-maintenance system.
 
-### 🌟 Key Highlights in v2.4.0 Turbo:
+### Historical v2.4.0 Turbo features
 - **Local camera preprocessing**: The Android camera path prepares frames for the local TFLite model. See the validation notes below for the limits of the available performance evidence.
 - **Interactive `🧪 TEST` Deterministic Sample Verification Mode**: Built-in cockpit button cycling between **Sample 1 (`Pothole D40`)**, **Sample 2 (`Longitudinal Cracks D00`)**, and the live camera stream for immediate indoor demonstrations.
-- **Spectral Road Surface Gate & Lens Occlusion Banners**: Live safety gating that pauses inference on non-road indoor objects and warns the driver when the windshield or camera lens is occluded.
+- **Spectral Road Surface Gate & Lens Occlusion Banners**: Archived scene-gating and lens-occlusion indicators; not validated safety or obstruction detection.
 - **Dual-Tier Glassmorphic Obsidian HUD**: A two-tier layout with live speedometer, frame-time latency telemetry, language switcher (AR/EN), GPS lock indicator, and quick control dock.
 
 ---
 
-## 🇸🇦 الملخص التنفيذي بالعربية (Executive Summary in Arabic)
+## الملخص التنفيذي بالعربية (Arabic Overview)
 
-**نظام VeloPath AI** هو منظومة ذكاء اصطناعي هندسية متكاملة مصممة لرصد وتقييم جودة البنية التحتية لشبكات الطرق آلياً وفي الوقت الفعلي، وتحويل كاميرات الهواتف الذكية وكاميرات المركبات البلدية إلى وحدات مسح ذكية عالية الدقة تعمل بالكامل على حافة المعالجة المحلية (Edge Computing) دون الحاجة للاتصال بالإنترنت أثناء القيادة.
+**VeloPath AI** تطبيق تجريبي لفحص أضرار الطرق باستخدام نموذج TFLite محليًا، مع أدوات تدريب وتقييم على بيانات RDD2022. الاستدلال المحلي منفصل عن المزامنة الاختيارية. تقديرات المسافة والخطورة وصحة الطريق غير معتمدة هندسيًا، ولا يُستخدم التطبيق لضمان سلامة القيادة.
 
-### أبرز الميزات التقنية في الإصدار الحديث (v2.4.0 Turbo):
+### ميزات تاريخية في إصدار v2.4.0 Turbo:
 1. **معالجة إطارات الكاميرا محليًا**: يجهّز التطبيق الإطارات لنموذج TFLite. لم يُوثّق قياس أداء قابل لإعادة الإنتاج لهذا الإصدار على هاتف فعلي.
 2. **وضع الاختبار والتحقق الحركي المدمج (`🧪 TEST Mode`)**:
    - زر تفاعلي في قمرة القيادة العلوية يتيح التبديل اللحظي بين عينة الحفرة الحقيقية (`Sample 1: Pothole D40`)، وعينة الشروخ الطولية (`Sample 2: Cracks D00`)، وبث الكاميرا المباشر للتحقق المعملي في أي وقت.
 3. **بوابة سطح الطريق الذكية والتنبيه بحجب العدسة**:
-   - كشف فوري لحجب العدسة (`⚠️ CAMERA LENS OCCLUDED`) وإيقاف الرصد عند توجيه الكاميرا داخل المباني أو على أرضيات غير ممهدة مع تنبيه كهرماني أنيق (`SURFACE GATE: NON-ROAD SCENE`).
+   - يعرض الإصدار التاريخي مؤشرات لحجب العدسة وتصنيف المشهد (`CAMERA LENS OCCLUDED` و`SURFACE GATE: NON-ROAD SCENE`). لا تمثل هذه المؤشرات تحققًا من سلامة القيادة.
 4. **قمرة قيادة أوتوموتيف مظلمة وثنائية اللغة**:
    - واجهة مستخدم سايبر سينمائية من الزجاج الأسود البركاني (`#0B0F17`) وخطوط الليزر السماوية (`#00F0FF`) تدعم التبديل الفوري بين اللغتين العربية والإنجليزية، وتتكامل مع قواعد بيانات بلديات المدن الذكية (`PostGIS / OpenAPI 3.1`).
 
 ---
 
-## 📱 Visual Cockpit & Mobile Application Showcase
+## Archived Android Cockpit Showcase
+
+The following grid illustrates a historical cockpit. Its displayed FPS, location, distance, confidence, severity, and road-health values are examples, not measurements verified for v2.5.0 or the current development branches.
 
 <p align="center">
-  <img src="docs/assets/app_showcase_grid.png" alt="VeloPath AI Mobile Cockpit 4-Panel Showcase" width="100%">
+  <img src="docs/assets/app_showcase_grid.png" alt="Archived VeloPath AI four-panel mobile cockpit" width="100%">
 </p>
 
 ### 1. Panel 1: Live Cyber-Automotive HUD (`DRIVE / BENCH`)
@@ -77,11 +84,11 @@ The repository includes [RDD2022 training and evaluation notebooks](notebooks/),
 - **Overlay example**: The archived image illustrates a D40 bounding box and the distance and severity fields. It is not a validation of confidence, metric distance, or severity.
 
 ### 3. Panel 3: `🧪 S2: CRACKS` Sample Verification Mode
-- **Longitudinal Surface Fracture Detection**: Injects high-resolution road fracture sample detecting longitudinal cracks (`D00`) with class-aware non-maximum suppression (NMS) and severity metric estimation.
+- **Longitudinal Surface Fracture Detection**: Illustrates a longitudinal-crack (`D00`) sample and overlay. It does not establish detection precision or physical severity.
 
 ### 4. Panel 4: Municipal Fleet Telemetry & Road Surface Health Index
-- **Aggregated Health Metrics**: Computes an instantaneous road surface health rating (`0% to 100%`) based on spatial defect density.
-- **RDD2022 Breakdown**: Displays confirmed, spatio-temporally deduplicated counts across all 4 RDD damage classes and speed breakers with SQLite WAL offline synchronization.
+- **Aggregated Health Metrics**: Illustrates an experimental road-health score (`0% to 100%`); not a calibrated engineering assessment.
+- **RDD2022 Breakdown**: Illustrates historical counters for four RDD damage classes and the app-specific speed-breaker category; not a verified deduplication or synchronization result.
 
 ---
 
@@ -99,9 +106,9 @@ flowchart TD
         E["Android camera frames"] --> F["Frame preprocessing"]
         F --> G["Local TFLite inference"]
         G --> H["Class-aware NMS"]
-        H --> I["Inverse Perspective Mapping (IPM)<br>Ground Plane Metric Coordinates (Xm, Ym)"]
+        H --> I["Experimental Inverse Perspective Mapping (IPM)<br>Estimated coordinates"]
         I --> J["Spatio-Temporal ByteTrack + 2D Kalman Filter"]
-        J --> K["1–10 Physical Severity Index Scoring"]
+        J --> K["Heuristic 1–10 severity score"]
     end
 
     subgraph EdgeCLI ["3. Industrial Edge CLI (rust_core/velopath_webcam_cli)"]
@@ -121,9 +128,9 @@ flowchart TD
 
 ---
 
-## 📊 RDD2022 Damage Taxonomy & Severity Matrix
+## RDD2022 Damage Classes and Historical Severity Heuristics
 
-The project uses RDD2022 road-damage labels and adds an app-specific speed-breaker category:
+The project uses RDD2022 road-damage labels and adds an app-specific speed-breaker category. The formulas and maintenance-priority examples below are historical heuristics, not validated physical measurements or road-maintenance recommendations:
 
 | Class Code | Damage Description | Visual Indicator | Physical Characteristics | Severity Weight | Maintenance Priority |
 | :---: | :--- | :---: | :--- | :---: | :---: |
@@ -178,13 +185,14 @@ ai-road-damage-detection/
 
 ## 🚀 Quick-Start Guides
 
-### 1. Direct Android Installation (Ready in 30 Seconds)
-1. Download the published **[VeloPath-AI-v2.4.0-turbo.apk](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.4.0/VeloPath-AI-v2.4.0-turbo.apk)** directly to your Android device (Android 10+).
-2. Or install directly via ADB:
+### 1. Install the Published Android APK
+1. Download [VeloPath-AI-v2.5.0-arm64.apk](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.5.0/VeloPath-AI-v2.5.0-arm64.apk) and the [SHA-256 checksum](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/download/v2.5.0/VeloPath-AI-v2.5.0-arm64.apk.sha256). The tagged source declares Android 8.0 (API 26) or newer; this is a build requirement, not device acceptance.
+2. Compare the computed SHA-256 against the published digest above before installation. For ADB, select the intended device explicitly:
    ```bash
-   adb install -r VeloPath-AI-v2.4.0-turbo.apk
+   sha256sum VeloPath-AI-v2.5.0-arm64.apk
+   adb -s "<device_serial>" install -r VeloPath-AI-v2.5.0-arm64.apk
    ```
-3. Grant Camera and Location permissions, then tap **`BENCH`** or **`🧪 TEST`** in the top cockpit to immediately verify neural detections indoors!
+3. Grant camera or location access only when needed for the selected feature. Do not use experimental overlays or metrics for driving decisions. If an update is rejected because the signing identity differs, preserve the existing app and exported records rather than deleting it.
 
 ### 2. Building Mobile App from Source
 ```bash
