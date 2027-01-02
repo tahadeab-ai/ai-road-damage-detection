@@ -507,6 +507,7 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
           stopwatch.stop();
           emit(state.copyWith(
             sceneStatusText: 'SURFACE GATE: NON-ROAD SCENE (PAUSE)',
+            isRoadDetected: false,
             detections: [],
             trackedDetections: [],
             criticalHazardAlert: () => null,
