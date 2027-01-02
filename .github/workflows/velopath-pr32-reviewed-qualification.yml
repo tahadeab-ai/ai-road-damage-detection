@@ -1,8 +1,8 @@
-name: VeloPath PR32 reviewed frame, alert and HUD qualification
+name: VeloPath held-audio same-zone qualification
 
 on:
   push:
-    branches: ['qual/velopath-pr32-reviewed-5459609-v4']
+    branches: ['qual/velopath-held-audio-cancel-zone-6570c481-v1']
     paths: ['.github/workflows/velopath-pr32-reviewed-qualification.yml']
 
 permissions:
@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   qualify:
-    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-pr32-reviewed-5459609-v4' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-held-audio-cancel-zone-6570c481-v1' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
-      group: velopath-pr32-reviewed-5459609-v4
+      group: velopath-held-audio-cancel-zone-6570c481-v1
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -34,8 +34,8 @@ jobs:
               return subprocess.check_output(["git",*args],text=True).strip()
           def need(ok):
               if not ok: raise ValueError("Exact frame qualification source HOLD")
-          base="5459609ed5bdbc5bc1473e3b78617d2bbbc07176"
-          branch="refs/heads/qual/velopath-pr32-reviewed-5459609-v4"
+          base="6570c481bd664f21e64f70284a92bf28557c3a6b"
+          branch="refs/heads/qual/velopath-held-audio-cancel-zone-6570c481-v1"
           workflow=".github/workflows/velopath-pr32-reviewed-qualification.yml"
           head=git("rev-parse","HEAD")
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
@@ -44,10 +44,10 @@ jobs:
           need(event.get("sender",{}).get("login")=="tahadeab-ai" and event.get("sender",{}).get("id")==298242713)
           need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
           need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
-          allowed={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"M","mobile_app/test/frame_ownership_test.dart":"M","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"M","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"M","mobile_app/test/widget_test.dart":"M","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"M","mobile_app/test/alert_cooldown_test.dart":"M",".github/workflows/velopath-pr32-reviewed-qualification.yml":"A"}
-          preimages={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"73c0e1ab6d6a00c415ec1727d3f40800c6eec4f5","mobile_app/test/frame_ownership_test.dart":"cdb8be19a912dd2a99e5ee7bff1805e6888134a6","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"034324c477fb29420f6a56cc88a79990f9bbf04f","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"cc99966d4c85f9d72ac131014fad1cfe523fdaa6","mobile_app/test/widget_test.dart":"4482eda344fcc0444ec1a80a224675ffc45e3444","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"2cd47a6abe8c3339cb73e9905c521a1550a09450","mobile_app/test/alert_cooldown_test.dart":"429d9fbe84557240121e85fe06801852fa677fa2"}
-          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"d41715f261db15137d95b682ab43369681137450","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"312363744840a2cab878f74c33ee465765753af4","mobile_app/test/alert_cooldown_test.dart":"9207e2c4633bb8e80bf33e6f84bb29e499089bd4","mobile_app/test/frame_ownership_test.dart":"700da55b3c501203a7ba7395de68a84c227ce085","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"1b7c5083d4cf0902555c2f6914b6006a19c385a5","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"cf1db5eb530722b07b006251023f653e50973316","mobile_app/test/widget_test.dart":"646b5b5b644dd06de278a238527d5a47e3471f06","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/analytics/presentation/screens/statistics_screen.dart":"9347e2520a62dbbef7df8a035dd4f313d07133cb",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90"}
-          need(len(allowed)==8 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          allowed={"mobile_app/test/alert_cooldown_test.dart":"M",".github/workflows/velopath-pr32-reviewed-qualification.yml":"M"}
+          preimages={"mobile_app/test/alert_cooldown_test.dart":"9207e2c4633bb8e80bf33e6f84bb29e499089bd4",".github/workflows/velopath-pr32-reviewed-qualification.yml":"9e280d980ecd02d33b1a66d7e7b422c9d445cc1d"}
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"d41715f261db15137d95b682ab43369681137450","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"312363744840a2cab878f74c33ee465765753af4","mobile_app/test/alert_cooldown_test.dart":"7df5d81025aa3c09f3a9c82aaa6c307dda77f73e","mobile_app/test/frame_ownership_test.dart":"700da55b3c501203a7ba7395de68a84c227ce085","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"1b7c5083d4cf0902555c2f6914b6006a19c385a5","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"cf1db5eb530722b07b006251023f653e50973316","mobile_app/test/widget_test.dart":"646b5b5b644dd06de278a238527d5a47e3471f06","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/analytics/presentation/screens/statistics_screen.dart":"9347e2520a62dbbef7df8a035dd4f313d07133cb",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90"}
+          need(len(allowed)==2 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
           need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
           for path,digest in preimages.items():
               need(git("rev-parse",base+":"+path)==digest)
@@ -61,14 +61,14 @@ jobs:
               if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
           need(Path(workflow).is_file() and not Path(workflow).is_symlink() and git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
           need(not git("status","--porcelain","--untracked-files=all"))
-          print("VELOPATH_REVIEWED_EXACT_SOURCE_PASS paths=8 pins=38")
+          print("VELOPATH_REVIEWED_EXACT_SOURCE_PASS paths=2 pins=38")
           PY
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           flutter-version: '3.29.0'
           channel: stable
           cache: false
-      - name: Format and freeze reviewed Dart sources without building
+      - name: Format and freeze only reviewed fake test without building
         working-directory: mobile_app
         shell: bash
         run: |
@@ -84,14 +84,14 @@ jobs:
           print("VELOPATH_REVIEWED_FLUTTER_SDK_PASS")
           PY
           timeout --signal=TERM --kill-after=15s 180s flutter pub get --enforce-lockfile
-          dart format lib/features/detection/presentation/bloc/detection_bloc.dart test/frame_ownership_test.dart lib/features/detection/presentation/pages/driving_detector_screen.dart lib/features/detection/presentation/widgets/camera_hud_overlay.dart test/widget_test.dart lib/core/utils/alert_cooldown_manager.dart test/alert_cooldown_test.dart
-          dart format --output=none --set-exit-if-changed lib/features/detection/presentation/bloc/detection_bloc.dart test/frame_ownership_test.dart lib/features/detection/presentation/pages/driving_detector_screen.dart lib/features/detection/presentation/widgets/camera_hud_overlay.dart test/widget_test.dart lib/core/utils/alert_cooldown_manager.dart test/alert_cooldown_test.dart
+          dart format test/alert_cooldown_test.dart
+          dart format --output=none --set-exit-if-changed test/alert_cooldown_test.dart
           git diff --exit-code -- pubspec.yaml pubspec.lock
           git diff --cached --exit-code
           python3 -B -I - <<'PY'
           import hashlib,json,os,stat,subprocess
           from pathlib import Path
-          paths=["mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/test/frame_ownership_test.dart","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart","mobile_app/test/widget_test.dart","mobile_app/lib/core/utils/alert_cooldown_manager.dart","mobile_app/test/alert_cooldown_test.dart"]
+          paths=["mobile_app/test/alert_cooldown_test.dart"]
           changed=set(subprocess.check_output(["git","diff","--name-status","--no-renames"],text=True).splitlines())
           assert changed <= {"M\t"+p for p in paths}
           assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","-z"])
@@ -108,16 +108,16 @@ jobs:
               json.dump(receipt,f,sort_keys=True)
           print("VELOPATH_REVIEWED_FORMAT_SCOPE_FREEZE_PASS")
           PY
-      - name: Analyze frozen reviewed Dart source without building
+      - name: Analyze frozen reviewed fake test without building
         working-directory: mobile_app
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=15s 180s flutter analyze --no-pub
+          timeout --signal=TERM --kill-after=15s 180s flutter analyze --no-pub test/alert_cooldown_test.dart
           git diff --exit-code -- pubspec.yaml pubspec.lock
           git diff --cached --exit-code
           printf '%s\n' VELOPATH_REVIEWED_ANALYZE_PASS
-      - name: Execute exact focused synthetic frame, alert and HUD tests
+      - name: Execute exact same-zone cancellation and three held-audio tests
         id: focused
         working-directory: mobile_app
         shell: bash
@@ -136,7 +136,7 @@ jobs:
           cap=4194304
           buffers={"STDOUT":bytearray(),"STDERR":bytearray()}
           need("VELOPATH_UI_FIXTURE_DIR" not in os.environ and "VELOPATH_UI_FIXTURE_FONT" not in os.environ,"CAPTURE_ENV_ABSENT")
-          cmd=["flutter","test","--no-pub","--reporter=silent","--file-reporter=json:"+str(report),"test/frame_ownership_test.dart","test/alert_cooldown_test.dart","test/widget_test.dart"]
+          cmd=["flutter","test","--no-pub","--reporter=silent","--file-reporter=json:"+str(report),"--name","^(?:AlertCooldownManager Unit Tests completion cancellation settles in the owner zone|AlertCooldownManager Unit Tests reset stops pending play before the next epoch chime|AlertCooldownManager Unit Tests dispose waits for pending play and stops captured player|AlertCooldownManager Unit Tests uncertain post-play stop blocks a new epoch chime)$","test/alert_cooldown_test.dart"]
           process=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
           # Keep the direct child unreaped while any group signal is possible.
           # waitid(WNOWAIT) observes exit without releasing its PID anchor.
@@ -236,13 +236,13 @@ jobs:
           need(records[0]["type"]=="start" and sum(r["type"]=="start" for r in records)==1,"START")
           need(records[0].get("protocolVersion")=="0.1.1","PROTOCOL")
           need(records[-1]["type"]=="done" and sum(r["type"]=="done" for r in records)==1,"DONE")
-          expected={"test/frame_ownership_test.dart":["sample waits for live owner, then uses buffer without old effects","rapid sample cycling retires a delayed decoder without inference","sample result cannot publish under the next sample selection","threshold and gate edits retire old inference and affect the next frame","Stop and resume before drain cannot publish or write stale live results","non-road gate clears the previously accepted live road flag","camera source retirement rejects old-generation frames after resume","bench preview cannot dispatch alerts or write confirmed tracks","Stop during completed-frame snapshot prevents new history dispatch","already-dispatched write settles without reviving retired preview","close waits for native work drain before disposing engine","initial model completion cannot turn Stop back into streaming","initialization failure survives camera source changes until explicit retry","initialized frame and sample failures clear on preview reset and recovery"],"test/alert_cooldown_test.dart":["AlertCooldownManager Unit Tests Mute toggle flips state correctly","AlertCooldownManager Unit Tests Unconfirmed detections (streak < 3) do not trigger alerts","AlertCooldownManager Unit Tests Confirmed detections evaluate alerts without crashing","AlertCooldownManager Unit Tests reset retires a delayed second haptic","AlertCooldownManager Unit Tests reset stops pending play before the next epoch chime","AlertCooldownManager Unit Tests dispose waits for pending play and stops captured player","AlertCooldownManager Unit Tests uncertain post-play stop blocks a new epoch chime","AlertCooldownManager Unit Tests reset stops retained player after an unversioned completion"],"test/widget_test.dart":["Widget & CustomPainter Tests CameraHudOverlay shows speed and qualified processing estimate, with accessible pause","Widget & CustomPainter Tests Compact 200% inspection layout: English / light","Widget & CustomPainter Tests Compact 200% inspection layout: English / dark","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / light","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / dark","Widget & CustomPainter Tests review action requests explicit pause before opening records","Widget & CustomPainter Tests stale paused modal still requests explicit pause before review","Widget & CustomPainter Tests missing fix and sample preview do not imply safe road or recorded evidence","Widget & CustomPainter Tests BBoxOverlayPainter calculates correct pixel mapping across aspect ratios","Widget & CustomPainter Tests AppColors returns correct neon accents per defect class","Widget & CustomPainter Tests retiring the HUD dismisses its sheet and permits a fresh owner","Widget & CustomPainter Tests retiring the HUD cannot pop a different route above its sheet","Widget & CustomPainter Tests summary selection uses the latest mounted HUD counts"]}
-          need(len(expected)==3 and sum(len(names) for names in expected.values())==35 and all(len(set(names))==len(names) for names in expected.values()),"EXPECTED_INPUT")
+          expected={"test/alert_cooldown_test.dart":["AlertCooldownManager Unit Tests completion cancellation settles in the owner zone","AlertCooldownManager Unit Tests reset stops pending play before the next epoch chime","AlertCooldownManager Unit Tests dispose waits for pending play and stops captured player","AlertCooldownManager Unit Tests uncertain post-play stop blocks a new epoch chime"]}
+          need(len(expected)==1 and sum(len(names) for names in expected.values())==4 and all(len(set(names))==len(names) for names in expected.values()),"EXPECTED_INPUT")
           exact_paths={Path(path).resolve():path for path in expected}
-          setup_suites={"test/widget_test.dart","test/alert_cooldown_test.dart"}
+          setup_suites={"test/alert_cooldown_test.dart"}
           suites=[r for r in records if r["type"]=="suite"]
           all_suites=[r for r in records if r["type"]=="allSuites"]
-          need(len(suites)==3 and len(all_suites)==1 and all_suites[0].get("count")==3,"SUITE_COUNT")
+          need(len(suites)==1 and len(all_suites)==1 and all_suites[0].get("count")==1,"SUITE_COUNT")
           suite_ids={}
           for row in suites:
               suite=row.get("suite",{})
@@ -255,10 +255,6 @@ jobs:
           known_failures=[]
           errors=0
           prints=0
-          stale_case=("test/widget_test.dart","Widget & CustomPainter Tests stale paused modal still requests explicit pause before review",False)
-          stale_prefix="VELOPATH_STALE_MODAL_STAGE_"
-          stale_expected=["PAUSED_READY","MODAL_OPEN","SAME_MODAL_STREAMING","REVIEW_TOUCH_READY","PAUSE_BEFORE_REVIEW"]
-          stale_observed=[]
           for row in records:
               if row["type"]=="testStart":
                   test=row.get("test",{})
@@ -291,37 +287,25 @@ jobs:
                       known_failures.append((path,name,result,skipped))
                   finished[i]=row["hidden"]
               elif row["type"]=="error":
+                  i=row.get("testID")
+                  need(type(i) is int and i in starts and i not in finished and type(row.get("isFailure")) is bool,"ERROR_SCOPE")
                   errors+=1
               elif row["type"]=="print":
                   need(type(row.get("testID")) is int and row["testID"] in starts and type(row.get("message")) is str,"PRINT_SCOPE")
                   prints+=1
-                  message=row["message"]
-                  if message.startswith(stale_prefix):
-                      need(starts[row["testID"]]==stale_case and row["testID"] not in finished,"STALE_STAGE_SCOPE")
-                      stage=message[len(stale_prefix):]
-                      need(len(stale_observed)<len(stale_expected) and stage==stale_expected[len(stale_observed)],"STALE_STAGE_ORDER")
-                      stale_observed.append(stage)
-          last_stage=stale_observed[-1] if stale_observed else "NONE"
-          print(f"VELOPATH_REVIEWED_STALE_MODAL_DIAGNOSTIC completed={len(stale_observed)} last={last_stage}")
           for path,name,result,skipped in known_failures[:20]:
               print("VELOPATH_REVIEWED_SYNTHETIC_TEST_HOLD "+json.dumps({"suite":path,"name":name,"result":result,"skipped":skipped},separators=(",",":")))
           print(f"VELOPATH_REVIEWED_REPORT_DIAGNOSTIC ERRORS={errors} PRINTS={prints} VISIBLE_DONE={sum(not h for h in finished.values())} HIDDEN_DONE={sum(finished.values())}")
-          need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
-          need(stale_observed==stale_expected,"STALE_STAGE_RECEIPT")
           visible={(starts[i][0],starts[i][1]) for i in finished if not finished[i]}
           hidden={(starts[i][0],starts[i][1]) for i in finished if finished[i]}
           wanted={(path,name) for path,names in expected.items() for name in names}
           want_hidden={(path,"loading") for path in expected}|{(path,name) for path in setup_suites for name in ("(setUpAll)","(tearDownAll)")}
-          need(visible==wanted and len(visible)==35 and hidden==want_hidden and len(hidden)==7 and set(finished)==set(starts),"EXACT_TESTS")
+          need(visible==wanted and len(visible)==4 and hidden==want_hidden and len(hidden)==3 and set(finished)==set(starts),"EXACT_TESTS")
           need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
           for path,name in sorted(visible):
-              print("VELOPATH_REVIEWED_TEST_PASS "+json.dumps({"suite":path,"name":name},separators=(",",":")))
-          work=Path(os.environ["RUNNER_TEMP"])/"velopath-pr32-reviewed"
-          need(work.is_dir() and not work.is_symlink(),"RECEIPT_ROOT")
-          with (work/"tests-receipt.json").open("x",encoding="utf-8") as f:
-              json.dump({"visible":35,"hidden":7,"report_bytes":len(raw),"report_sha256":hashlib.sha256(raw).hexdigest(),
-                         "tests":[[p,n] for p,n in sorted(visible)],"hidden_tests":[[p,n] for p,n in sorted(hidden)]},f,sort_keys=True)
-          print("VELOPATH_REVIEWED_ACTUAL_SYNTHETIC_TESTS_PASS visible=35 hidden=7")
+              print("VELOPATH_HELD_AUDIO_TARGETED_TEST_PASS "+json.dumps({"suite":path,"name":name},separators=(",",":")))
+          print("VELOPATH_HELD_AUDIO_TARGETED_ACTUAL_SYNTHETIC_TESTS_PASS visible=4 hidden=3 NO_PRODUCT_ACCEPTANCE")
           PY
 
       - name: Final exact checkout, dependency lock and no APK guard
@@ -335,10 +319,11 @@ jobs:
           from pathlib import Path
           def git(*args):
               return subprocess.check_output(["git",*args],text=True).strip()
-          paths=["mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/test/frame_ownership_test.dart","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart","mobile_app/test/widget_test.dart","mobile_app/lib/core/utils/alert_cooldown_manager.dart","mobile_app/test/alert_cooldown_test.dart"]
-          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"d41715f261db15137d95b682ab43369681137450","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"312363744840a2cab878f74c33ee465765753af4","mobile_app/test/alert_cooldown_test.dart":"9207e2c4633bb8e80bf33e6f84bb29e499089bd4","mobile_app/test/frame_ownership_test.dart":"700da55b3c501203a7ba7395de68a84c227ce085","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"1b7c5083d4cf0902555c2f6914b6006a19c385a5","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"cf1db5eb530722b07b006251023f653e50973316","mobile_app/test/widget_test.dart":"646b5b5b644dd06de278a238527d5a47e3471f06","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/analytics/presentation/screens/statistics_screen.dart":"9347e2520a62dbbef7df8a035dd4f313d07133cb",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90"}
+          paths=["mobile_app/test/alert_cooldown_test.dart"]
+          pins={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":"d41715f261db15137d95b682ab43369681137450","mobile_app/lib/core/utils/alert_cooldown_manager.dart":"312363744840a2cab878f74c33ee465765753af4","mobile_app/test/alert_cooldown_test.dart":"7df5d81025aa3c09f3a9c82aaa6c307dda77f73e","mobile_app/test/frame_ownership_test.dart":"700da55b3c501203a7ba7395de68a84c227ce085","mobile_app/lib/core/lifecycle/camera_source_lifetime.dart":"b1b7e9d2535ce943bc115289522ad1ff87ab5a68","mobile_app/test/camera_source_lifetime_test.dart":"ce0d7dfc1bd2bcd4a1551f9e9ad69336f998be7f","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe","mobile_app/lib/core/utils/image_processor.dart":"014aa4a2f7ae1507e7d0771076464314e5b946c9","mobile_app/lib/core/utils/snapshot_capture_service.dart":"1b7c5083d4cf0902555c2f6914b6006a19c385a5","mobile_app/lib/core/utils/temporal_filter.dart":"dbb3e5d6e8125510dc6bc515a9b1a1e4adde8449","mobile_app/lib/features/detection/data/datasources/tflite_engine.dart":"db61c401eaccf5df9de7f738ec02858f10a8dcdd","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/main.dart":"63c4941e538ff55f68e01463c9ea3efb1513c01b","mobile_app/lib/core/constants/app_theme.dart":"c510e0154b4661f18ce90b84565607dd1637300b","mobile_app/lib/core/constants/colors.dart":"d0c180e63978cb76f70c5cb4614988efee4c4271","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/detection/presentation/widgets/bbox_painter.dart":"a8001f85d5f6ebd69cc88fb5734203d15dcabeb1","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":"cf1db5eb530722b07b006251023f653e50973316","mobile_app/test/widget_test.dart":"646b5b5b644dd06de278a238527d5a47e3471f06","mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/scene_classifier_test.dart":"b79973b965835b710700eca87cfec54513a6854b","mobile_app/test/nms_test.dart":"6d7598aef4c9570a8ed0d29be559e086bf5e31c7","mobile_app/test/road_gate_and_locale_test.dart":"43000ad76444ed27dedf9c1fdfaa12810b73d587","mobile_app/test/temporal_filter_test.dart":"e370e1077c7425c465f30c5a3ac0a12151205646","mobile_app/test/tracker_test.dart":"d75b673f96debb83c8c9ebc52fd2326d18fbba7a","mobile_app/test/github_update_service_test.dart":"6f063c7498edecc82884b9068103304fb8995764","mobile_app/lib/features/analytics/presentation/screens/statistics_screen.dart":"9347e2520a62dbbef7df8a035dd4f313d07133cb",".github/workflows/lint_and_test.yaml":"a6e6ccd8f70c49da9e23be9494572121111a2dbe",".github/workflows/security.yml":"6e94a868175ecee84e18cc0909bd19d5085f2ee4",".github/workflows/publish_releases.yml":"eccd3de62fd3b4c0bb835aaf4686e8f5793abb90"}
           head=git("rev-parse","HEAD")
-          assert head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==head+" 5459609ed5bdbc5bc1473e3b78617d2bbbc07176"
+          assert head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==head+" 6570c481bd664f21e64f70284a92bf28557c3a6b"
+          assert git("diff","--name-status","--no-renames","6570c481bd664f21e64f70284a92bf28557c3a6b",head).splitlines()==sorted(["M\t.github/workflows/velopath-pr32-reviewed-qualification.yml","M\tmobile_app/test/alert_cooldown_test.dart"])
           assert not git("diff","--cached","--name-status")
           assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","-z"])
           assert set(git("diff","--name-status","--no-renames").splitlines()) <= {"M\t"+p for p in paths}
@@ -365,9 +350,9 @@ jobs:
           else:
               # A failed formatter can leave changes before the freeze.
               # Without a receipt, prove the entire tracked tree pristine,
-              # plus the exact seven raw reviewed working bytes.
+              # plus the exact raw reviewed fake test working bytes.
               assert not git("diff","--name-status","--no-renames")
-              raw_expected={"mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":{"bytes":23094,"git":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","sha256":"695085dad9a41121ed4df0d046d61a9ad316eed7cde492bedc6e458eae92043a"},"mobile_app/test/frame_ownership_test.dart":{"bytes":21479,"git":"700da55b3c501203a7ba7395de68a84c227ce085","sha256":"1a8d79646aa24173baa5d481544e6f82f399c396b8ccd969fd6b0360d20641f4"},"mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart":{"bytes":22916,"git":"d41715f261db15137d95b682ab43369681137450","sha256":"a552e43c30c55fd6a584caa10b106b49976a27db274f0e60c9d29e1dc998a6c7"},"mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart":{"bytes":21615,"git":"cf1db5eb530722b07b006251023f653e50973316","sha256":"9d26478d7fd2f27ff4e5269ee00c1f075e60720e7f6ed8b5b7c8ed75547559fe"},"mobile_app/test/widget_test.dart":{"bytes":23267,"git":"646b5b5b644dd06de278a238527d5a47e3471f06","sha256":"b1315421b4c3ebcff18fe94a2111c7f00d946720535162ef20f89fc2b5521053"},"mobile_app/lib/core/utils/alert_cooldown_manager.dart":{"bytes":8177,"git":"312363744840a2cab878f74c33ee465765753af4","sha256":"a4c192d751cdb0b7a07286a981c708b0de8147b7606b83a9b83081183b8667ab"},"mobile_app/test/alert_cooldown_test.dart":{"bytes":11086,"git":"9207e2c4633bb8e80bf33e6f84bb29e499089bd4","sha256":"32dafa88fc86ff8e643570f955492c07f13943e2b4154f9a2672e7939dac9c08"}}
+              raw_expected={"mobile_app/test/alert_cooldown_test.dart":{"bytes":14675,"git":"7df5d81025aa3c09f3a9c82aaa6c307dda77f73e","sha256":"1ca0d5628b685f5cee957c846879807424157d870b79a61de6405adc8fde097f"}}
               assert set(raw_expected)==set(paths)
               for path in paths:
                   p=Path(path); expected=raw_expected[path]
@@ -377,58 +362,3 @@ jobs:
               print("VELOPATH_REVIEWED_FORMAT_RECEIPT_ABSENT_PRISTINE_RAW_SOURCE_PASS")
           print("VELOPATH_REVIEWED_FINAL_SOURCE_LOCK_NO_APK_PASS")
           PY
-      - name: Seal seven formatted source files and exact test receipt only
-        if: success() && steps.focused.outcome == 'success' && steps.final_source.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          python3 -B -I - <<'PY'
-          import hashlib,json,os,stat,subprocess
-          from pathlib import Path
-          def git(*args):
-              return subprocess.check_output(["git",*args],text=True).strip()
-          paths=["mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/test/frame_ownership_test.dart","mobile_app/lib/features/detection/presentation/pages/driving_detector_screen.dart","mobile_app/lib/features/detection/presentation/widgets/camera_hud_overlay.dart","mobile_app/test/widget_test.dart","mobile_app/lib/core/utils/alert_cooldown_manager.dart","mobile_app/test/alert_cooldown_test.dart"]
-          expected_tests={"test/frame_ownership_test.dart":["sample waits for live owner, then uses buffer without old effects","rapid sample cycling retires a delayed decoder without inference","sample result cannot publish under the next sample selection","threshold and gate edits retire old inference and affect the next frame","Stop and resume before drain cannot publish or write stale live results","non-road gate clears the previously accepted live road flag","camera source retirement rejects old-generation frames after resume","bench preview cannot dispatch alerts or write confirmed tracks","Stop during completed-frame snapshot prevents new history dispatch","already-dispatched write settles without reviving retired preview","close waits for native work drain before disposing engine","initial model completion cannot turn Stop back into streaming","initialization failure survives camera source changes until explicit retry","initialized frame and sample failures clear on preview reset and recovery"],"test/alert_cooldown_test.dart":["AlertCooldownManager Unit Tests Mute toggle flips state correctly","AlertCooldownManager Unit Tests Unconfirmed detections (streak < 3) do not trigger alerts","AlertCooldownManager Unit Tests Confirmed detections evaluate alerts without crashing","AlertCooldownManager Unit Tests reset retires a delayed second haptic","AlertCooldownManager Unit Tests reset stops pending play before the next epoch chime","AlertCooldownManager Unit Tests dispose waits for pending play and stops captured player","AlertCooldownManager Unit Tests uncertain post-play stop blocks a new epoch chime","AlertCooldownManager Unit Tests reset stops retained player after an unversioned completion"],"test/widget_test.dart":["Widget & CustomPainter Tests CameraHudOverlay shows speed and qualified processing estimate, with accessible pause","Widget & CustomPainter Tests Compact 200% inspection layout: English / light","Widget & CustomPainter Tests Compact 200% inspection layout: English / dark","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / light","Widget & CustomPainter Tests Compact 200% inspection layout: Arabic / dark","Widget & CustomPainter Tests review action requests explicit pause before opening records","Widget & CustomPainter Tests stale paused modal still requests explicit pause before review","Widget & CustomPainter Tests missing fix and sample preview do not imply safe road or recorded evidence","Widget & CustomPainter Tests BBoxOverlayPainter calculates correct pixel mapping across aspect ratios","Widget & CustomPainter Tests AppColors returns correct neon accents per defect class","Widget & CustomPainter Tests retiring the HUD dismisses its sheet and permits a fresh owner","Widget & CustomPainter Tests retiring the HUD cannot pop a different route above its sheet","Widget & CustomPainter Tests summary selection uses the latest mounted HUD counts"]}
-          expected_visible={(p,n) for p,names in expected_tests.items() for n in names}
-          expected_hidden={(p,"loading") for p in expected_tests}|{(p,n) for p in ("test/widget_test.dart","test/alert_cooldown_test.dart") for n in ("(setUpAll)","(tearDownAll)")}
-          work=Path(os.environ["RUNNER_TEMP"])/"velopath-pr32-reviewed"
-          assert work.is_dir() and not work.is_symlink()
-          fmt=work/"formatter-receipt.json"; tested=work/"tests-receipt.json"
-          for p in (fmt,tested):
-              assert stat.S_ISREG(p.lstat().st_mode) and 0<p.stat().st_size<=65536
-          expected=json.loads(fmt.read_text(encoding="utf-8"))
-          tests=json.loads(tested.read_text(encoding="utf-8"))
-          assert set(expected)==set(paths) and tests["visible"]==35 and tests["hidden"]==7
-          assert {tuple(x) for x in tests["tests"]}==expected_visible and len(tests["tests"])==35
-          assert {tuple(x) for x in tests["hidden_tests"]}==expected_hidden and len(tests["hidden_tests"])==7
-          report=Path(os.environ["RUNNER_TEMP"])/"velopath-pr32-reviewed-file-reporter.jsonl"
-          assert stat.S_ISREG(report.lstat().st_mode) and 0<report.stat().st_size<=4194304
-          assert report.stat().st_size==tests["report_bytes"] and hashlib.sha256(report.read_bytes()).hexdigest()==tests["report_sha256"]
-          target=work/"formatted-source"
-          assert not target.exists() and not target.is_symlink()
-          target.mkdir(mode=0o700)
-          receipt={"head":git("rev-parse","HEAD"),"parent":"5459609ed5bdbc5bc1473e3b78617d2bbbc07176","visible_tests":35,"hidden_tests":7,
-                   "scope":"Actual focused synthetic Flutter tests only; seven formatted reviewed Dart sources. Stacked PR32 qualification, not production release; no real audio/camera/location/model/APK.",
-                   "source_manifests":["495ec57430bb6642b3b1eb10652c4e9758fc7a38ee94335fc254e1dfc2c51c2d","d04882f622bf9e5bb37573cbe61d298fa01f8d524f8b163197fab1144bfa43c1","94407c7e64a4edec965ecb102de6eb341aabf0e2308089bad1c19738af4c7a95"],
-                   "test_receipt":tests,"files":[]}
-          for path in paths:
-              source=Path(path)
-              assert stat.S_ISREG(source.lstat().st_mode) and 0<source.stat().st_size<=65536
-              data=source.read_bytes()
-              sha=hashlib.sha256(data).hexdigest()
-              assert expected[path]=={"bytes":len(data),"sha256":sha}
-              name=source.name
-              with (target/name).open("xb") as f: f.write(data)
-              receipt["files"].append({"path":path,"file":name,"bytes":len(data),"sha256":sha,"git":git("hash-object","--no-filters",path)})
-          with (target/"manifest.json").open("x",encoding="utf-8") as f: json.dump(receipt,f,indent=2)
-          assert {p.name for p in target.iterdir()}=={Path(p).name for p in paths}|{"manifest.json"}
-          print("VELOPATH_REVIEWED_FORMATTED_SOURCE_RECEIPT_PASS source=7 visible=35 hidden=7")
-          PY
-      - name: Retain only reviewed formatted source and manifest
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: velopath-pr32-reviewed-formatted-5459609-v1
-          path: ${{ runner.temp }}/velopath-pr32-reviewed/formatted-source/*
-          if-no-files-found: error
-          retention-days: 1

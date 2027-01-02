@@ -97,6 +97,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       expect(calls, hasLength(1));
     });
+    _ownedAudioWidgetTest('completion cancellation settles in the owner zone',
+        (tester, manager, player) async {
+      final stream = player.onPlayerComplete;
+      expect(identical(stream, player.onPlayerComplete), isTrue);
+      expect(stream.isBroadcast, isTrue);
+      var firstEvents = 0;
+      var secondEvents = 0;
+      var thirdEvents = 0;
+      final first = stream.listen((_) => firstEvents++);
+      final second = stream.listen((_) => secondEvents++);
+      player.emitUnattributedComplete();
+      expect([firstEvents, secondEvents], [1, 1]);
+
+      var firstCancelled = false;
+      unawaited(first.cancel().then<void>((_) {
+        firstCancelled = true;
+      }));
+      await tester.pump();
+      expect(firstCancelled, isTrue);
+      player.emitUnattributedComplete();
+      expect([firstEvents, secondEvents], [1, 2]);
+
+      final third = stream.listen((_) => thirdEvents++);
+      player.emitUnattributedComplete();
+      expect([firstEvents, secondEvents, thirdEvents], [1, 3, 1]);
+      var secondCancelled = false;
+      var thirdCancelled = false;
+      unawaited(second.cancel().then<void>((_) {
+        secondCancelled = true;
+      }));
+      unawaited(third.cancel().then<void>((_) {
+        thirdCancelled = true;
+      }));
+      await tester.pump();
+      expect([secondCancelled, thirdCancelled], [true, true]);
+      player.emitUnattributedComplete();
+      expect([firstEvents, secondEvents, thirdEvents], [1, 3, 1]);
+
+      var closedEvents = 0;
+      stream.listen((_) {}, onDone: () => closedEvents++);
+      manager.dispose();
+      await tester.pump();
+      expect(closedEvents, 1);
+      expect(player.disposal.isCompleted, isTrue);
+      expect(player.disposed, isTrue);
+    });
+
     _ownedAudioWidgetTest('reset stops pending play before the next epoch chime',
         (tester, manager, player) async {
       final hold = Completer<void>();
@@ -271,10 +318,82 @@ TrackedDetection _criticalTrack() => TrackedDetection(
       streak: 3,
     );
 
+/// Broadcast-like fake stream with one real synchronous controller per
+/// listener. Each cancellation returns an explicit Future in the listener's
+/// current test zone instead of Dart's shared root-zone nullFuture.
+class _ZoneOwnedCompletionStream<T> extends Stream<T> {
+  final _active = <StreamController<T>>{};
+  bool _closed = false;
+  bool _emitting = false;
+  Future<void>? _closeFuture;
+
+  @override
+  bool get isBroadcast => true;
+
+  @override
+  StreamSubscription<T> listen(
+    void Function(T event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    late final StreamController<T> controller;
+    controller = StreamController<T>(
+      sync: true,
+      onCancel: () {
+        _active.remove(controller);
+        return Future<void>.value();
+      },
+    );
+    final subscription = controller.stream.listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+    if (_closed) {
+      scheduleMicrotask(() => unawaited(controller.close()));
+    } else {
+      _active.add(controller);
+    }
+    return subscription;
+  }
+
+  void emit(T event) {
+    if (_closed || _emitting) {
+      throw StateError('Synthetic completion stream unavailable');
+    }
+    _emitting = true;
+    try {
+      for (final controller in List.of(_active)) {
+        if (_active.contains(controller)) {
+          controller.add(event);
+        }
+      }
+    } finally {
+      _emitting = false;
+    }
+  }
+
+  Future<void> close() {
+    if (_emitting) {
+      throw StateError('Synthetic completion stream is emitting');
+    }
+    final prior = _closeFuture;
+    if (prior != null) return prior;
+    _closed = true;
+    return _closeFuture = Future.wait<void>(
+      List.of(_active).map((controller) async {
+        await controller.close();
+      }),
+    ).then<void>((_) {});
+  }
+}
+
 /// Synthetic player. No asset reads, native audio calls or actual playback.
 class _HeldAudioPlayer implements AudioPlayer {
   final calls = <String>[];
-  final _completed = StreamController<void>.broadcast(sync: true);
+  final _completed = _ZoneOwnedCompletionStream<void>();
   final disposal = Completer<void>();
   Completer<void>? nextPlay;
   Completer<void>? _pendingPlay;
@@ -283,7 +402,7 @@ class _HeldAudioPlayer implements AudioPlayer {
   bool disposed = false;
 
   @override
-  Stream<void> get onPlayerComplete => _completed.stream;
+  Stream<void> get onPlayerComplete => _completed;
 
   @override
   Future<void> play(
@@ -307,7 +426,7 @@ class _HeldAudioPlayer implements AudioPlayer {
     calls.add('play-settled');
   }
 
-  void emitUnattributedComplete() => _completed.add(null);
+  void emitUnattributedComplete() => _completed.emit(null);
 
   void releasePending() {
     for (final pending in [nextPlay, _pendingPlay]) {
