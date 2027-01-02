@@ -15,7 +15,7 @@ enum _WorkspaceAction {
 
 /// Inspection overlay deliberately keeps the live camera visible. Large
 /// primary controls stay in thumb reach; setup and review are secondary.
-class CameraHudOverlay extends StatelessWidget {
+class CameraHudOverlay extends StatefulWidget {
   final DetectionState state;
   final VoidCallback onToggleStreaming;
   final VoidCallback onPauseInspection;
@@ -40,6 +40,35 @@ class CameraHudOverlay extends StatelessWidget {
     required this.onToggleRoadGate,
     required this.onCycleSampleTest,
   });
+
+  @override
+  State<CameraHudOverlay> createState() => _CameraHudOverlayState();
+}
+
+class _CameraHudOverlayState extends State<CameraHudOverlay> {
+  DetectionState get state => widget.state;
+  ModalBottomSheetRoute<_WorkspaceAction>? _toolsRoute;
+
+  @override
+  void dispose() {
+    final route = _toolsRoute;
+    _toolsRoute = null; // Revoke selection before any route transition.
+    if (route != null) {
+      // Navigator may be building or disposing the owner in this frame.
+      // Retire only the exact sheet; never pop a route belonging to another
+      // feature or a newly created HUD.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = route.navigator;
+        if (navigator == null || !navigator.mounted || !route.isActive) return;
+        if (route.isCurrent) {
+          navigator.pop();
+        } else {
+          navigator.removeRoute(route);
+        }
+      });
+    }
+    super.dispose();
+  }
 
   // A camera backdrop is variable even when the app uses its light theme.
   // Opaque, restrained high-contrast panels avoid continuous backdrop blur.
@@ -313,7 +342,7 @@ class CameraHudOverlay extends StatelessWidget {
             minimumSize: const Size(48, 56),
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           ),
-          onPressed: onToggleStreaming,
+          onPressed: widget.onToggleStreaming,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -333,9 +362,16 @@ class CameraHudOverlay extends StatelessWidget {
       );
 
   Future<void> _openTools(BuildContext context) async {
+    if (!mounted || _toolsRoute != null) return;
     final direction = AppStrings.direction;
-    final action = await showModalBottomSheet<_WorkspaceAction>(
-      context: context,
+    final snapshot = state;
+    final navigator = Navigator.of(context);
+    final localizations = MaterialLocalizations.of(context);
+    final route = ModalBottomSheetRoute<_WorkspaceAction>(
+      capturedThemes: InheritedTheme.capture(from: context, to: navigator.context),
+      barrierLabel: localizations.scrimLabel,
+      barrierOnTapHint: localizations.scrimOnTapHint(localizations.bottomSheetLabel),
+      modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -369,19 +405,19 @@ class CameraHudOverlay extends StatelessWidget {
                     _WorkspaceAction.bench,
                     Icons.science_outlined,
                     _text('Bench mode', 'الوضع التجريبي'),
-                    state.isBenchTestMode
+                    snapshot.isBenchTestMode
                         ? _text('On · preview only', 'مفعّل · معاينة فقط')
                         : _text('Off · inspect road', 'متوقف · فحص الطريق'),
-                    state.isBenchTestMode),
+                    snapshot.isBenchTestMode),
                 _sheetOption(
                     sheetContext,
                     _WorkspaceAction.sample,
                     Icons.image_outlined,
                     _text('Cycle sample', 'تبديل العينة'),
-                    state.sampleTestMode == 0
+                    snapshot.sampleTestMode == 0
                         ? _text('Live camera → pothole sample',
                             'الكاميرا ← عينة حفرة')
-                        : state.sampleTestMode == 1
+                        : snapshot.sampleTestMode == 1
                             ? _text(
                                 'Pothole → crack sample', 'حفرة ← عينة تشقق')
                             : _text('Crack sample → live camera',
@@ -391,30 +427,30 @@ class CameraHudOverlay extends StatelessWidget {
                     _WorkspaceAction.gate,
                     Icons.filter_alt_outlined,
                     _text('Road-surface filter', 'فلتر سطح الطريق'),
-                    state.isRoadGateEnabled
+                    snapshot.isRoadGateEnabled
                         ? _text('On', 'مفعّل')
                         : _text('Off', 'متوقف'),
-                    state.isRoadGateEnabled),
+                    snapshot.isRoadGateEnabled),
                 _sheetOption(
                     sheetContext,
                     _WorkspaceAction.torch,
                     Icons.flashlight_on_outlined,
                     _text('Camera light', 'إضاءة الكاميرا'),
-                    state.isTorchOn
+                    snapshot.isTorchOn
                         ? _text('On', 'مفعّلة')
                         : _text('Off', 'متوقفة'),
-                    state.isTorchOn),
+                    snapshot.isTorchOn),
                 _sheetOption(
                     sheetContext,
                     _WorkspaceAction.mute,
-                    state.isMuted
+                    snapshot.isMuted
                         ? Icons.volume_off_outlined
                         : Icons.volume_up_outlined,
                     _text('Alert sound', 'صوت التنبيه'),
-                    state.isMuted
+                    snapshot.isMuted
                         ? _text('Muted', 'مكتوم')
                         : _text('Enabled', 'مفعّل'),
-                    !state.isMuted),
+                    !snapshot.isMuted),
                 _sheetOption(
                     sheetContext,
                     _WorkspaceAction.language,
@@ -442,33 +478,39 @@ class CameraHudOverlay extends StatelessWidget {
         ),
       ),
     );
-    if (!context.mounted || action == null) return;
+    _toolsRoute = route;
+    final action = await navigator.push(route);
+    if (!mounted || !identical(_toolsRoute, route)) return;
+    _toolsRoute = null;
+    if (action == null) return;
+    // The mounted owner may have rebuilt while the sheet was open. Dispatch
+    // only through its current callbacks, not a retired widget's snapshot.
     switch (action) {
       case _WorkspaceAction.bench:
-        onToggleBenchMode();
+        widget.onToggleBenchMode();
         break;
       case _WorkspaceAction.sample:
-        onCycleSampleTest();
+        widget.onCycleSampleTest();
         break;
       case _WorkspaceAction.gate:
-        onToggleRoadGate();
+        widget.onToggleRoadGate();
         break;
       case _WorkspaceAction.torch:
-        onToggleTorch();
+        widget.onToggleTorch();
         break;
       case _WorkspaceAction.mute:
-        onToggleMute();
+        widget.onToggleMute();
         break;
       case _WorkspaceAction.language:
         AppLanguageNotifier.instance.toggleLanguage();
         break;
       case _WorkspaceAction.history:
-        onPauseInspection();
-        onOpenHistory();
+        widget.onPauseInspection();
+        widget.onOpenHistory();
         break;
       case _WorkspaceAction.analytics:
-        onPauseInspection();
-        onOpenAnalytics();
+        widget.onPauseInspection();
+        widget.onOpenAnalytics();
         break;
     }
   }
@@ -483,7 +525,14 @@ class CameraHudOverlay extends StatelessWidget {
       child: InkWell(
         key: ValueKey('inspection-option-${action.name}'),
         borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.pop(context, action),
+        onTap: () {
+          final route = _toolsRoute;
+          if (!mounted ||
+              route == null ||
+              !identical(ModalRoute.of(context), route) ||
+              !route.isCurrent) return;
+          Navigator.of(context).pop(action);
+        },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(

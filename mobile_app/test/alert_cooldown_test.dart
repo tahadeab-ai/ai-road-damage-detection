@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:road_guard_mobile/core/utils/alert_cooldown_manager.dart';
@@ -21,11 +24,18 @@ void main() {
 
   group('AlertCooldownManager Unit Tests', () {
     late AlertCooldownManager manager;
+    late _HeldAudioPlayer player;
 
     setUp(() {
-      manager = AlertCooldownManager();
-      manager.reset();
+      player = _HeldAudioPlayer();
+      manager = AlertCooldownManager(player: player);
       manager.isMuted = false;
+    });
+
+    tearDown(() async {
+      player.releasePending();
+      manager.dispose();
+      await player.disposal.future.timeout(const Duration(seconds: 1));
     });
 
     test('Mute toggle flips state correctly', () {
@@ -102,5 +112,197 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       expect(calls, hasLength(1));
     });
+    testWidgets('reset stops pending play before the next epoch chime',
+        (tester) async {
+      final hold = Completer<void>();
+      player.nextPlay = hold;
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      await tester.pump();
+      expect(player.calls, ['stop', 'play-start']);
+      expect(player.sounding, isFalse);
+
+      manager.reset();
+      expect(player.calls, ['stop', 'play-start', 'stop']);
+      manager.reset(); // Coalesce another reset while the same player drains.
+      expect(player.calls, ['stop', 'play-start', 'stop']);
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      await tester.pump();
+      // The new epoch is reserved, but cannot dispatch until the old
+      // play and its post-settlement stop both finish.
+      expect(player.calls, ['stop', 'play-start', 'stop']);
+
+      hold.complete();
+      await tester.pump();
+      expect(player.calls, [
+        'stop', 'play-start', 'stop', 'play-settled',
+        'stop', 'stop', 'play-start', 'play-settled',
+      ]);
+      expect(player.sounding, isTrue);
+      await tester.pump();
+      // There is no late stop aimed at the newer chime.
+      expect(player.calls.last, 'play-settled');
+
+      manager.reset();
+      await tester.pump();
+      expect(player.sounding, isFalse);
+      manager.dispose();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(player.calls.last, 'dispose');
+    });
+
+    testWidgets('dispose waits for pending play and stops captured player',
+        (tester) async {
+      final hold = Completer<void>();
+      player.nextPlay = hold;
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      await tester.pump();
+      manager.dispose();
+      await tester.pump();
+      expect(player.calls, ['stop', 'play-start', 'stop']);
+      expect(player.disposed, isFalse);
+
+      hold.complete();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(player.calls, [
+        'stop', 'play-start', 'stop', 'play-settled', 'stop', 'dispose',
+      ]);
+      expect(player.sounding, isFalse);
+      expect(player.disposed, isTrue);
+    });
+
+    testWidgets('uncertain post-play stop blocks a new epoch chime',
+        (tester) async {
+      final hold = Completer<void>();
+      player.nextPlay = hold;
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      await tester.pump();
+      manager.reset();
+      // The immediate stop was successful; fail the follow-up stop only.
+      player.failNextStop = true;
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      hold.complete();
+      await tester.pump();
+      expect(player.calls, [
+        'stop', 'play-start', 'stop', 'play-settled', 'stop-failed',
+      ]);
+      // The held old play can have reached the platform. No claim of silence,
+      // but no newer play is dispatched while retirement is uncertain.
+      expect(player.sounding, isTrue);
+      manager.dispose();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(player.sounding, isFalse);
+      expect(player.calls.last, 'dispose');
+    });
+    testWidgets('reset stops retained player after an unversioned completion',
+        (tester) async {
+      await manager.evaluateAlerts(
+        detections: [_criticalTrack()],
+        currentSpeedKmh: 45,
+      );
+      await tester.pump();
+      expect(player.sounding, isTrue);
+      player.emitUnattributedComplete();
+      await tester.pump();
+      // A completion event is not independent evidence of physical silence.
+      expect(player.sounding, isTrue);
+      manager.reset();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(player.calls, ['stop', 'play-start', 'play-settled', 'stop', 'stop']);
+      expect(player.sounding, isFalse);
+    });
   });
+}
+
+TrackedDetection _criticalTrack() => TrackedDetection(
+      trackingId: 9,
+      classId: 3,
+      className: 'Pothole',
+      confidence: 0.90,
+      smoothedRect: const Rect.fromLTWH(0.2, 0.5, 0.2, 0.2),
+      streak: 3,
+    );
+
+/// Synthetic player. No asset reads, native audio calls or actual playback.
+class _HeldAudioPlayer implements AudioPlayer {
+  final calls = <String>[];
+  final _completed = StreamController<void>.broadcast(sync: true);
+  final disposal = Completer<void>();
+  Completer<void>? nextPlay;
+  Completer<void>? _pendingPlay;
+  bool failNextStop = false;
+  bool sounding = false;
+  bool disposed = false;
+
+  @override
+  Stream<void> get onPlayerComplete => _completed.stream;
+
+  @override
+  Future<void> play(
+    Source source, {
+    double? volume,
+    double? balance,
+    AudioContext? ctx,
+    Duration? position,
+    PlayerMode? mode,
+  }) async {
+    calls.add('play-start');
+    final pending = nextPlay;
+    nextPlay = null;
+    _pendingPlay = pending;
+    if (pending != null) {
+      await pending.future;
+    }
+    _pendingPlay = null;
+    // Model a native resume that was already dispatched before reset.
+    sounding = true;
+    calls.add('play-settled');
+  }
+
+  void emitUnattributedComplete() => _completed.add(null);
+
+  void releasePending() {
+    for (final pending in [nextPlay, _pendingPlay]) {
+      if (pending != null && !pending.isCompleted) {
+        pending.complete();
+      }
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    if (failNextStop) {
+      failNextStop = false;
+      calls.add('stop-failed');
+      throw StateError('synthetic stop failure');
+    }
+    calls.add('stop');
+    sounding = false;
+  }
+
+  @override
+  Future<void> dispose() async {
+    calls.add('dispose');
+    sounding = false;
+    disposed = true;
+    await _completed.close();
+    disposal.complete();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

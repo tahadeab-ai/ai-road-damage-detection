@@ -53,7 +53,10 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 Widget _hud(DetectionState state, List<String> calls,
-    {bool dark = true, ValueNotifier<DetectionState>? liveState}) {
+    {bool dark = true,
+    ValueNotifier<DetectionState>? liveState,
+    ValueNotifier<bool>? hudVisible,
+    ValueChanged<int>? onSummaryCount}) {
   Widget content(DetectionState current) => CameraHudOverlay(
         state: current,
         onToggleStreaming: () => calls.add('stream'),
@@ -61,21 +64,32 @@ Widget _hud(DetectionState state, List<String> calls,
         onToggleMute: () => calls.add('mute'),
         onToggleTorch: () => calls.add('torch'),
         onOpenHistory: () => calls.add('history'),
-        onOpenAnalytics: () => calls.add('analytics'),
+        onOpenAnalytics: () {
+          calls.add('analytics');
+          onSummaryCount?.call(current.totalHazardsCount);
+        },
         onToggleBenchMode: () => calls.add('bench'),
         onToggleRoadGate: () => calls.add('gate'),
         onCycleSampleTest: () => calls.add('sample'),
       );
+  Widget currentHud(DetectionState current) => hudVisible == null
+      ? content(current)
+      : ValueListenableBuilder<bool>(
+          valueListenable: hudVisible,
+          builder: (context, visible, child) => visible
+              ? content(current)
+              : const Center(child: Text('Inspection unavailable fixture')),
+        );
   return RepaintBoundary(
     key: _captureKey,
     child: MaterialApp(
       theme: _theme(dark),
       home: Scaffold(
         body: liveState == null
-            ? content(state)
+            ? currentHud(state)
             : ValueListenableBuilder<DetectionState>(
                 valueListenable: liveState,
-                builder: (context, current, child) => content(current),
+                builder: (context, current, child) => currentHud(current),
               ),
       ),
     ),
@@ -361,6 +375,124 @@ void main() {
       expect(calls, ['pause', 'analytics']);
       expect(tester.takeException(), isNull);
       _staleStage('PAUSE_BEFORE_REVIEW');
+    });
+
+    testWidgets('retiring the HUD dismisses its sheet and permits a fresh owner',
+        (tester) async {
+      final calls = <String>[];
+      final visible = ValueNotifier<bool>(true);
+      addTearDown(visible.dispose);
+      await tester.pumpWidget(_hud(_ready(), calls, hudVisible: visible));
+      final tools = find.byKey(const ValueKey('inspection-tools'));
+      final modal = find.byType(ListView);
+      await tester.ensureVisible(tools);
+      await tester.pump();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      expect(modal, findsOneWidget);
+      final oldHud = tester.element(
+          find.byType(CameraHudOverlay, skipOffstage: false));
+
+      visible.value = false;
+      await tester.pumpAndSettle();
+      expect(modal, findsNothing);
+      expect(find.text('Inspection unavailable fixture'), findsOneWidget);
+      expect(calls, isEmpty);
+      expect(oldHud.mounted, isFalse);
+
+      visible.value = true;
+      await tester.pumpAndSettle();
+      expect(identical(tester.element(find.byType(CameraHudOverlay)), oldHud),
+          isFalse);
+      await tester.ensureVisible(tools);
+      await tester.pump();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      final history = find.byKey(const ValueKey('inspection-option-history'));
+      await tester.scrollUntilVisible(history, 150,
+          scrollable: find.descendant(
+            of: modal,
+            matching: find.byType(Scrollable),
+          ));
+      await tester.ensureVisible(history);
+      await tester.pumpAndSettle();
+      expect(history.hitTestable(), findsOneWidget);
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(calls, ['pause', 'history']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('retiring the HUD cannot pop a different route above its sheet',
+        (tester) async {
+      final calls = <String>[];
+      final visible = ValueNotifier<bool>(true);
+      addTearDown(visible.dispose);
+      await tester.pumpWidget(_hud(_ready(), calls, hudVisible: visible));
+      final tools = find.byKey(const ValueKey('inspection-tools'));
+      await tester.ensureVisible(tools);
+      await tester.pump();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      expect(find.byType(ListView), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.push<void>(MaterialPageRoute(
+          builder: (_) => const Scaffold(body: Center(child: Text('Other route')))));
+      await tester.pumpAndSettle();
+      expect(find.text('Other route'), findsOneWidget);
+      expect(find.byType(ListView, skipOffstage: false), findsOneWidget);
+
+      visible.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Other route'), findsOneWidget);
+      expect(find.byType(ListView, skipOffstage: false), findsNothing);
+      expect(calls, isEmpty);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Inspection unavailable fixture'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('summary selection uses the latest mounted HUD counts',
+        (tester) async {
+      final calls = <String>[];
+      final counts = <int>[];
+      final live = ValueNotifier<DetectionState>(
+          _ready().copyWith(d00Count: 1, d40Count: 1));
+      addTearDown(live.dispose);
+      await tester.pumpWidget(_hud(live.value, calls,
+          liveState: live, onSummaryCount: counts.add));
+      final tools = find.byKey(const ValueKey('inspection-tools'));
+      await tester.ensureVisible(tools);
+      await tester.pump();
+      expect(tools.hitTestable(), findsOneWidget);
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      final modal = find.byType(ListView);
+      final modalElement = tester.element(modal);
+
+      live.value = live.value.copyWith(d00Count: 4, d40Count: 3);
+      await tester.pumpAndSettle();
+      expect(identical(tester.element(modal), modalElement), isTrue);
+      expect(calls, isEmpty);
+      expect(counts, isEmpty);
+      final analytics = find.byKey(const ValueKey('inspection-option-analytics'));
+      await tester.scrollUntilVisible(analytics, 150,
+          scrollable: find.descendant(
+            of: modal,
+            matching: find.byType(Scrollable),
+          ));
+      await tester.ensureVisible(analytics);
+      await tester.pumpAndSettle();
+      expect(analytics.hitTestable(), findsOneWidget);
+      await tester.tap(analytics);
+      await tester.pumpAndSettle();
+      expect(calls, ['pause', 'analytics']);
+      expect(counts, [7]);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
