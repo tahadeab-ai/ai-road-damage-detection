@@ -52,6 +52,7 @@ class _DelayedEngine extends TfliteEngine {
   final List<_Inference> calls = [];
   bool disposed = false;
   int gateCalls = 0;
+  bool roadSurface = true;
   bool ready = true;
   Completer<void>? initialLoad;
   @override
@@ -67,7 +68,7 @@ class _DelayedEngine extends TfliteEngine {
   Future<bool> checkRoadSurfaceInt8(Int8List inputBuffer,
       {bool benchMode = false}) async {
     gateCalls++;
-    return true;
+    return roadSurface;
   }
 
   @override
@@ -328,6 +329,48 @@ void main() {
     await _until(() => !f.bloc.state.isStreaming);
     expect(f.bloc.state.isRoadDetected, isFalse);
     expect(f.bloc.state.detections, isEmpty);
+  });
+
+  test('non-road gate clears the previously accepted live road flag', () async {
+    final f = _Fixture();
+    addTearDown(f.cleanup);
+    await f.start();
+    expect(f.bloc.state.isRoadGateEnabled, isTrue);
+    expect(f.bloc.state.isRoadDetected, isFalse);
+
+    final first = await f.nextFrame();
+    first.result.complete([_hazard]);
+    await _until(() => !f.bloc.isProcessingFrame);
+    expect(f.engine.gateCalls, 1);
+    expect(f.bloc.state.isRoadDetected, isTrue);
+    expect(f.bloc.state.detections, [_hazard]);
+    final alertCount = f.alerts.length;
+    final captureCount = f.captures.length;
+    final writeCount = f.repository.writes.length;
+
+    f.engine.roadSurface = false;
+    f.bloc.submitCameraFrame(_Frame());
+    await _until(() => f.engine.gateCalls == 2 && !f.bloc.isProcessingFrame);
+    expect(
+        f.bloc.state.sceneStatusText, 'SURFACE GATE: NON-ROAD SCENE (PAUSE)');
+    expect(f.bloc.state.isRoadDetected, isFalse);
+    expect(f.bloc.state.detections, isEmpty);
+    expect(f.bloc.state.trackedDetections, isEmpty);
+    expect(f.bloc.state.criticalHazardAlert, isNull);
+    expect(f.bloc.state.maxSeverityScore, 0);
+    expect(f.engine.calls, hasLength(1));
+    expect(f.alerts, hasLength(alertCount));
+    expect(f.captures, hasLength(captureCount));
+    expect(f.repository.writes, hasLength(writeCount));
+
+    f.engine.roadSurface = true;
+    final fresh = await f.nextFrame();
+    fresh.result.complete([]);
+    await _until(() => !f.bloc.isProcessingFrame);
+    expect(f.engine.gateCalls, 3);
+    expect(f.engine.calls, hasLength(2));
+    expect(f.bloc.state.isRoadDetected, isTrue);
+    expect(f.bloc.state.sceneStatusText, 'ROAD SCANNING');
   });
 
   test('camera source retirement rejects old-generation frames after resume',
