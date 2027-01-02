@@ -1,0 +1,611 @@
+name: VeloPath location integrity synthetic qualification
+
+on:
+  push:
+    branches: ['qual/velopath-location-integrity-f052eeaf-v2']
+    paths: ['.github/workflows/velopath-location-integrity-qualification.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.run_attempt == '1' && github.event_name == 'push' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-location-integrity-f052eeaf-v2' && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: velopath-location-integrity-f052eeaf-v2
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact direct candidate and first branch push
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -I - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          def need(ok):
+              if not ok: raise ValueError("Exact location qualification source HOLD")
+          base="f052eeaf388bd92ec752608fcbed7446868d1000"
+          branch="refs/heads/qual/velopath-location-integrity-f052eeaf-v2"
+          workflow=".github/workflows/velopath-location-integrity-qualification.yml"
+          head=git("rev-parse","HEAD")
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+          need(head==os.environ["GITHUB_SHA"] and git("rev-list","--parents","-n","1","HEAD")==f"{head} {base}")
+          need(event.get("before")=="0"*40 and event.get("after")==head and event.get("created") is True and event.get("deleted") is False and event.get("ref")==branch)
+          need(os.environ["GITHUB_REF"]==branch and os.environ["GITHUB_REPOSITORY"]=="tahadeab-ai/ai-road-damage-detection" and os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+          need(os.environ["GITHUB_WORKFLOW_SHA"]==head and os.environ["GITHUB_WORKFLOW_REF"]=="tahadeab-ai/ai-road-damage-detection/"+workflow+"@"+branch)
+          allowed={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"M","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"M","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"M","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"M","mobile_app/lib/core/localization/app_localizations.dart":"M","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"M","README.md":"M","mobile_app/test/hazard_location_integrity_test.dart":"A","mobile_app/test/frame_ownership_test.dart":"M",".github/workflows/velopath-location-integrity-qualification.yml":"A"}
+          preimages={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0d6fe14400340939ea826a3ec4647bbb43a07ec8","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"5c7002f1d2c8cefb9caf7b7ae429c96072fd9578","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"8d773c16ea8998d9624a36f4f919ef27fcd282d2","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"df6d83c68235cadb94d638b5bd744efdfbdb5c0f","mobile_app/lib/core/localization/app_localizations.dart":"861f9d34d2d03d3f792e7fe5bb9631463a909856","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"315332d2fab5a5cf937c59c65154c485a3d7a4a2","README.md":"1a8006d0da84ccc2407972f5fd384e2906bad93c","mobile_app/test/frame_ownership_test.dart":"3ba0d86892c6069a1ed379335a2c9aebb97686f9"}
+          pins={"mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/domain/models/detection_result.dart":"e296926495a629a22d49b40383488fd6097d7661","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e","mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","README.md":"03fda7d46a8ab2a770ff8d7841584c7b4e7197ee","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe"}
+          need(len(allowed)==10 and len(preimages)==len([k for k,v in allowed.items() if v=="M"]))
+          need(sorted(git("diff","--name-status","--no-renames",base,"HEAD").splitlines())==sorted(v+"\t"+k for k,v in allowed.items()))
+          for path,digest in preimages.items():
+              need(git("rev-parse",base+":"+path)==digest)
+          for path,status in allowed.items():
+              if status=="A": need(not git("ls-tree",base,path))
+          need(len(pins)==19)
+          for path,digest in pins.items():
+              p=Path(path)
+              need(p.is_file() and not p.is_symlink())
+              need(git("rev-parse","HEAD:"+path)==digest and git("hash-object","--no-filters",path)==digest)
+              if path not in allowed: need(git("rev-parse",base+":"+path)==digest)
+          need(git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow))
+          need(not git("status","--porcelain"))
+          print("VELOPATH_LOCATION_EXACT_SOURCE_PASS paths=10 pins=19")
+          PY
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: false
+      - name: Format reviewed Dart sources and analyze without building
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          flutter --version --machine > "$RUNNER_TEMP/velopath-flutter-version.json"
+          python3 -B -I - "$RUNNER_TEMP/velopath-flutter-version.json" <<'PY'
+          import json,sys
+          info=json.load(open(sys.argv[1]))
+          assert info["frameworkVersion"]=="3.29.0"
+          assert info["frameworkRevision"]=="35c388afb57ef061d06a39b537336c87e0e3d1b1"
+          assert info["engineRevision"]=="f73bfc4522dd0bc87bbcdb4bb3088082755c5e87"
+          print("VELOPATH_LOCATION_FLUTTER_SDK_PASS")
+          PY
+          timeout --signal=TERM --kill-after=15s 180s flutter pub get --enforce-lockfile
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          mode="original"
+          originals={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd"}
+          root=Path(git("rev-parse","--show-toplevel"))
+          receipt=Path(os.environ["RUNNER_TEMP"])/"velopath-location-formatter.json"
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          assert len(originals)==8 and git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          def regular_bytes(p,cap):
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==os.getuid() and 0<info.st_size<=cap
+              with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  data=stream.read(cap+1)
+                  after=os.fstat(stream.fileno())
+              def identity(x):
+                  return (x.st_dev,x.st_ino,x.st_mode,x.st_uid,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+              assert identity(info)==identity(before)==identity(after)==identity(p.lstat()) and len(data)==info.st_size
+              return data
+          rows=[]
+          for path,original in originals.items():
+              assert git("rev-parse","HEAD:"+path)==original
+              data=regular_bytes(root/path,65536)
+              digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              assert git("hash-object","--no-filters",str(root/path))==digest
+              rows.append({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":digest})
+          raw=(json.dumps({"head":os.environ["GITHUB_SHA"],"files":rows},sort_keys=True,separators=(",",":"))+"\n").encode()
+          assert len(raw)<=8192
+          if mode=="original":
+              assert not os.path.lexists(receipt) and not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          elif mode=="capture":
+              assert not os.path.lexists(target)
+              fd=os.open(receipt,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,"wb") as stream:
+                  assert stream.write(raw)==len(raw)
+              assert regular_bytes(receipt,8192)==raw
+          elif mode=="final" and not os.path.lexists(receipt):
+              assert not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          else:
+              assert mode in {"verify","final"} and regular_bytes(receipt,8192)==raw
+          print("VELOPATH_LOCATION_FORMATTER_"+mode.upper()+"_RECEIPT_PASS")
+          PY
+          dart format lib/features/detection/domain/models/road_hazard.dart lib/features/detection/domain/models/road_hazard.g.dart lib/features/history/data/repositories/hazard_repository.dart lib/features/detection/presentation/bloc/detection_bloc.dart lib/core/localization/app_localizations.dart lib/features/history/presentation/pages/hazard_log_screen.dart test/hazard_location_integrity_test.dart test/frame_ownership_test.dart
+          dart format --output=none --set-exit-if-changed lib/features/detection/domain/models/road_hazard.dart lib/features/detection/domain/models/road_hazard.g.dart lib/features/history/data/repositories/hazard_repository.dart lib/features/detection/presentation/bloc/detection_bloc.dart lib/core/localization/app_localizations.dart lib/features/history/presentation/pages/hazard_log_screen.dart test/hazard_location_integrity_test.dart test/frame_ownership_test.dart
+          git diff --exit-code -- pubspec.yaml pubspec.lock
+          git diff --cached --exit-code
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          mode="capture"
+          originals={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd"}
+          root=Path(git("rev-parse","--show-toplevel"))
+          receipt=Path(os.environ["RUNNER_TEMP"])/"velopath-location-formatter.json"
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          assert len(originals)==8 and git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          def regular_bytes(p,cap):
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==os.getuid() and 0<info.st_size<=cap
+              with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  data=stream.read(cap+1)
+                  after=os.fstat(stream.fileno())
+              def identity(x):
+                  return (x.st_dev,x.st_ino,x.st_mode,x.st_uid,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+              assert identity(info)==identity(before)==identity(after)==identity(p.lstat()) and len(data)==info.st_size
+              return data
+          rows=[]
+          for path,original in originals.items():
+              assert git("rev-parse","HEAD:"+path)==original
+              data=regular_bytes(root/path,65536)
+              digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              assert git("hash-object","--no-filters",str(root/path))==digest
+              rows.append({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":digest})
+          raw=(json.dumps({"head":os.environ["GITHUB_SHA"],"files":rows},sort_keys=True,separators=(",",":"))+"\n").encode()
+          assert len(raw)<=8192
+          if mode=="original":
+              assert not os.path.lexists(receipt) and not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          elif mode=="capture":
+              assert not os.path.lexists(target)
+              fd=os.open(receipt,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,"wb") as stream:
+                  assert stream.write(raw)==len(raw)
+              assert regular_bytes(receipt,8192)==raw
+          elif mode=="final" and not os.path.lexists(receipt):
+              assert not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          else:
+              assert mode in {"verify","final"} and regular_bytes(receipt,8192)==raw
+          print("VELOPATH_LOCATION_FORMATTER_"+mode.upper()+"_RECEIPT_PASS")
+          PY
+          timeout --signal=TERM --kill-after=15s 180s flutter analyze --no-pub
+          python3 -B -I - <<'PY'
+          import subprocess
+          paths=["mobile_app/lib/features/detection/domain/models/road_hazard.dart","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart","mobile_app/lib/features/history/data/repositories/hazard_repository.dart","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/lib/core/localization/app_localizations.dart","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart","mobile_app/test/hazard_location_integrity_test.dart","mobile_app/test/frame_ownership_test.dart"]
+          changed=set(subprocess.check_output(["git","diff","--name-status","--no-renames"],text=True).splitlines())
+          assert changed <= {"M\t"+p for p in paths}
+          print("VELOPATH_LOCATION_FORMAT_ANALYZE_SCOPE_PASS")
+          PY
+      - name: Execute exact existing and new synthetic Flutter tests
+        working-directory: mobile_app
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          mode="verify"
+          originals={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd"}
+          root=Path(git("rev-parse","--show-toplevel"))
+          receipt=Path(os.environ["RUNNER_TEMP"])/"velopath-location-formatter.json"
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          assert len(originals)==8 and git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          def regular_bytes(p,cap):
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==os.getuid() and 0<info.st_size<=cap
+              with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  data=stream.read(cap+1)
+                  after=os.fstat(stream.fileno())
+              def identity(x):
+                  return (x.st_dev,x.st_ino,x.st_mode,x.st_uid,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+              assert identity(info)==identity(before)==identity(after)==identity(p.lstat()) and len(data)==info.st_size
+              return data
+          rows=[]
+          for path,original in originals.items():
+              assert git("rev-parse","HEAD:"+path)==original
+              data=regular_bytes(root/path,65536)
+              digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              assert git("hash-object","--no-filters",str(root/path))==digest
+              rows.append({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":digest})
+          raw=(json.dumps({"head":os.environ["GITHUB_SHA"],"files":rows},sort_keys=True,separators=(",",":"))+"\n").encode()
+          assert len(raw)<=8192
+          if mode=="original":
+              assert not os.path.lexists(receipt) and not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          elif mode=="capture":
+              assert not os.path.lexists(target)
+              fd=os.open(receipt,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,"wb") as stream:
+                  assert stream.write(raw)==len(raw)
+              assert regular_bytes(receipt,8192)==raw
+          elif mode=="final" and not os.path.lexists(receipt):
+              assert not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          else:
+              assert mode in {"verify","final"} and regular_bytes(receipt,8192)==raw
+          print("VELOPATH_LOCATION_FORMATTER_"+mode.upper()+"_RECEIPT_PASS")
+          PY
+          python3 -B -I - <<'PY'
+          import json,os,re,selectors,signal,subprocess,time
+          from pathlib import Path
+          def need(ok,stage):
+              if not ok:
+                  print("VELOPATH_LOCATION_FILE_REPORT_HOLD_"+stage,flush=True)
+                  raise SystemExit(1)
+          report=Path(os.environ["RUNNER_TEMP"])/"velopath-location-file-reporter.jsonl"
+          need(not report.exists() and not report.is_symlink(),"REPORT_EXISTS")
+          cap=4194304
+          buffers={"STDOUT":bytearray(),"STDERR":bytearray()}
+          expected={"test/hazard_location_integrity_test.dart":["location validity preserves explicit origin and valid zero axes","unavailable and invalid coordinates never fabricate a GIS point","malformed present Hive fix bit is rejected, not inferred","actual Hive old rows and new fix bits reopen without a reset","movement and dedup use fix availability, not zero-axis sentinel","history and detail show bilingual unavailable location"],"test/frame_ownership_test.dart":["hazard preserves GPS snapshot when lock changes during capture (true)","hazard preserves GPS snapshot when lock changes during capture (false)"],"test/hazard_serialization_test.dart":["RoadHazard & DetectionResult Serialization Tests DetectionResult correctly converts to and from JSON","RoadHazard & DetectionResult Serialization Tests RoadHazard produces valid GeoJSON Point feature representation","RoadHazard & DetectionResult Serialization Tests RoadHazard correctly formats CSV row with standard header"]}
+          match="^(?:"+"|".join(re.escape(n) for names in expected.values() for n in names)+")$"
+          outer_net=os.readlink("/proc/self/ns/net")
+          # No sudo or fallback. A fresh user-owned namespace has only loopback,
+          # allowing Flutter's local test transport but not external traffic.
+          offline=r'''set -euo pipefail
+          test "$(readlink /proc/self/ns/net)" != "$1"
+          shift
+          ip link set dev lo up
+          python3 -B -I -c 'import json,subprocess; a=json.loads(subprocess.check_output(["ip","-j","link","show"])); assert len(a)==1 and a[0]["ifname"]=="lo" and "UP" in a[0]["flags"]; assert not subprocess.check_output(["ip","route","show","default"]).strip(); assert not subprocess.check_output(["ip","-6","route","show","default"]).strip()'
+          printf '%s\n' VELOPATH_LOCATION_OWNED_OFFLINE_LOOPBACK_PASS
+          exec "$@"
+          '''
+          cmd=["unshare","--user","--map-root-user","--net","--","/bin/bash","-c",offline,"offline",outer_net,"flutter","test","--no-pub","--reporter=silent","--file-reporter=json:"+str(report),"--name",match,*expected]
+          process=subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+          # Keep the direct child unreaped while any group signal is possible.
+          # waitid(WNOWAIT) observes exit without releasing its PID anchor.
+          deadline=time.monotonic()+420
+          selector=selectors.DefaultSelector()
+          selector.register(process.stdout,selectors.EVENT_READ,"STDOUT")
+          selector.register(process.stderr,selectors.EVENT_READ,"STDERR")
+          failure=None
+          cleanup="UNVERIFIED"
+          def exited():
+              status=os.waitid(os.P_PID,process.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)
+              if status is None: return False
+              if status.si_pid!=process.pid: raise RuntimeError("unexpected child receipt")
+              return True
+          try:
+              while True:
+                  if time.monotonic()>=deadline:
+                      failure="DEADLINE"; break
+                  if report.is_symlink() or (report.exists() and (not report.is_file() or report.stat().st_size>cap)):
+                      failure="REPORT_CAP"; break
+                  child_exited=exited()
+                  if not selector.get_map() and child_exited: break
+                  for key,_ in selector.select(timeout=0.1):
+                      chunk=os.read(key.fileobj.fileno(),65536)
+                      if not chunk:
+                          selector.unregister(key.fileobj); continue
+                      data=buffers[key.data]
+                      if len(data)+len(chunk)>cap:
+                          failure=key.data+"_CAP"; break
+                      data.extend(chunk)
+                  if failure: break
+          except (OSError,RuntimeError):
+              failure="CHILD_OBSERVATION"
+          finally:
+              selector.close()
+              # No poll()/wait() has occurred. Signal only the still-live,
+              # exactly retained process whose session/group are its own PID.
+              if failure:
+                  try:
+                      if not exited():
+                          if os.getpgid(process.pid)==process.pid and os.getsid(process.pid)==process.pid:
+                              if not exited():
+                                  os.killpg(process.pid,signal.SIGKILL)
+                      # A root that already exited is never used to authorize a signal.
+                  except (OSError,RuntimeError):
+                      pass
+              # No group signal is permitted after this first possible reap.
+              try:
+                  process.wait(timeout=10 if failure else max(0.001,deadline-time.monotonic()))
+                  try:
+                      os.killpg(process.pid,0) # non-signalling absence probe only
+                  except ProcessLookupError:
+                      cleanup="GROUP_ABSENT"
+                  except OSError:
+                      cleanup="GROUP_UNVERIFIED"
+                  else:
+                      cleanup="GROUP_PRESENT"
+              except (OSError,subprocess.TimeoutExpired):
+                  cleanup="ROOT_WAIT_UNVERIFIED"
+              process.stdout.close()
+              process.stderr.close()
+          print("VELOPATH_LOCATION_CHILD_CLEANUP_"+cleanup,flush=True)
+          for stream,data in buffers.items():
+              counts={"BLANK":0,"ANSI":0,"JSON_OBJECT":0,"OTHER":0}
+              for line in data.splitlines():
+                  if not line.strip():
+                      counts["BLANK"]+=1
+                  elif b"\x1b" in line:
+                      counts["ANSI"]+=1
+                  else:
+                      try: parsed=json.loads(line)
+                      except (ValueError,UnicodeError): parsed=None
+                      counts["JSON_OBJECT" if type(parsed) is dict else "OTHER"]+=1
+              print(f"VELOPATH_LOCATION_{stream}_DIAGNOSTIC BYTES={len(data)} ROWS={sum(counts.values())} "+ " ".join(f"{key}={value}" for key,value in counts.items()),flush=True)
+          print(f"VELOPATH_LOCATION_FILE_REPORT_EXIT={process.returncode}",flush=True)
+          need(failure is None,failure or "PROCESS")
+          need(buffers["STDOUT"].splitlines().count(b"VELOPATH_LOCATION_OWNED_OFFLINE_LOOPBACK_PASS")==1,"OFFLINE_NAMESPACE")
+          print("VELOPATH_LOCATION_OWNED_OFFLINE_LOOPBACK_PASS")
+          need(cleanup=="GROUP_ABSENT","CLEANUP")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          need(report.is_file() and not report.is_symlink() and 0<report.stat().st_size<=cap,"REPORT_BOUND")
+          with os.fdopen(os.open(report,os.O_RDONLY|os.O_NOFOLLOW),"rb") as owned:
+              import stat
+              info=os.fstat(owned.fileno())
+              need(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and info.st_nlink==1 and 0<info.st_size<=cap,"REPORT_IDENTITY")
+              raw=owned.read(cap+1)
+              need(len(raw)==info.st_size and (lambda after: (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns,after.st_nlink,after.st_uid)==(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns,info.st_nlink,info.st_uid))(os.fstat(owned.fileno())),"REPORT_READBACK")
+          need(raw.endswith(b"\n") and b"\r" not in raw,"REPORT_LINE_ENDINGS")
+          lines=raw[:-1].split(b"\n")
+          need(0<len(lines)<=1024 and all(0<len(x)<=65536 for x in lines),"REPORT_ROWS")
+          def unique(pairs):
+              out={}
+              for k,v in pairs:
+                  if k in out: raise ValueError("duplicate key")
+                  out[k]=v
+              return out
+          def bad_constant(_):
+              raise ValueError("non-JSON constant")
+          try: records=[json.loads(line.decode("utf-8","strict"),object_pairs_hook=unique,parse_constant=bad_constant) for line in lines]
+          except (ValueError,UnicodeError):
+              need(False,"REPORT_JSON")
+          allowed={"start","allSuites","suite","group","testStart","testDone","done","print","error"}
+          need(all(type(r) is dict and r.get("type") in allowed and type(r.get("time")) is int and r["time"]>=0 for r in records),"EVENT_TYPE")
+          need(records[0]["type"]=="start" and sum(r["type"]=="start" for r in records)==1,"START")
+          need(records[0].get("protocolVersion")=="0.1.1","PROTOCOL")
+          need(records[-1]["type"]=="done" and sum(r["type"]=="done" for r in records)==1,"DONE")
+          need(len(expected)==3 and sum(len(names) for names in expected.values())==11 and all(len(set(names))==len(names) for names in expected.values()),"EXPECTED_INPUT")
+          exact_paths={Path(path).resolve():path for path in expected}
+          setup_suites=set()
+          suites=[r for r in records if r["type"]=="suite"]
+          all_suites=[r for r in records if r["type"]=="allSuites"]
+          need(len(suites)==3 and len(all_suites)==1 and all_suites[0].get("count")==3,"SUITE_COUNT")
+          suite_ids={}
+          for row in suites:
+              suite=row.get("suite",{})
+              need(type(suite) is dict and type(suite.get("path")) is str and type(suite.get("id")) is int,"SUITE_SHAPE")
+              path=Path(suite["path"]).resolve()
+              need(path in exact_paths and suite["id"] not in suite_ids and exact_paths[path] not in suite_ids.values(),"SUITE_PATH")
+              suite_ids[suite["id"]]=exact_paths[path]
+          starts={}
+          finished={}
+          known_failures=[]
+          errors=0
+          prints=0
+          for row in records:
+              if row["type"]=="testStart":
+                  test=row.get("test",{})
+                  need(type(test) is dict,"TEST_START_SHAPE")
+                  i=test.get("id")
+                  name=test.get("name")
+                  suite_id=test.get("suiteID")
+                  need(type(i) is int and i not in starts and type(name) is str and type(suite_id) is int and suite_id in suite_ids,"TEST_START")
+                  path=suite_ids[suite_id]
+                  hidden=False
+                  if name not in expected[path]:
+                      hidden=True
+                      if name.startswith("loading "):
+                          need(Path(name[len("loading "):]).resolve()==Path(path).resolve(),"LOADING_PATH")
+                          name="loading"
+                      else:
+                          need(path in setup_suites and name in {"(setUpAll)","(tearDownAll)"},"UNEXPECTED_TEST")
+                  entry=(path,name,hidden)
+                  need(entry not in starts.values(),"DUPLICATE_TEST")
+                  starts[i]=entry
+              elif row["type"]=="testDone":
+                  i=row.get("testID")
+                  need(type(i) is int and i in starts and i not in finished and type(row.get("hidden")) is bool,"TEST_DONE")
+                  path,name,hidden=starts[i]
+                  need(row["hidden"]==hidden,"HIDDEN_CLASS")
+                  result=row.get("result")
+                  skipped=row.get("skipped")
+                  need(result in {"success","failure","error"} and type(skipped) is bool,"RESULT_TYPE")
+                  if result!="success" or skipped:
+                      known_failures.append((path,name,result,skipped))
+                  finished[i]=row["hidden"]
+              elif row["type"]=="error":
+                  errors+=1
+              elif row["type"]=="print":
+                  need(type(row.get("testID")) is int and row["testID"] in starts and type(row.get("message")) is str,"PRINT_SCOPE")
+                  prints+=1
+          for path,name,result,skipped in known_failures[:20]:
+              print("VELOPATH_LOCATION_SYNTHETIC_TEST_HOLD "+json.dumps({"suite":path,"name":name,"result":result,"skipped":skipped},separators=(",",":")))
+          print(f"VELOPATH_LOCATION_REPORT_DIAGNOSTIC ERRORS={errors} PRINTS={prints} VISIBLE_DONE={sum(not h for h in finished.values())} HIDDEN_DONE={sum(finished.values())}")
+          need(process.returncode==0 and records[-1].get("success") is True and errors==0 and not known_failures,"PROCESS_OR_TEST_FAILURE")
+          visible={(starts[i][0],starts[i][1]) for i in finished if not finished[i]}
+          hidden={(starts[i][0],starts[i][1]) for i in finished if finished[i]}
+          wanted={(path,name) for path,names in expected.items() for name in names}
+          want_hidden={(path,"loading") for path in expected}|{(path,name) for path in setup_suites for name in ("(setUpAll)","(tearDownAll)")}
+          need(visible==wanted and len(visible)==11 and hidden==want_hidden and len(hidden)==3 and set(finished)==set(starts),"EXACT_TESTS")
+          need(time.monotonic()<deadline,"FINAL_DEADLINE")
+          for path,name in sorted(visible):
+              print("VELOPATH_LOCATION_TEST_PASS "+json.dumps({"suite":path,"name":name},separators=(",",":")))
+          print("VELOPATH_LOCATION_ACTUAL_SYNTHETIC_TESTS_PASS visible=11 hidden=3")
+          PY
+
+      - name: Seal formatted reviewed source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          mode="verify"
+          originals={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd"}
+          root=Path(git("rev-parse","--show-toplevel"))
+          receipt=Path(os.environ["RUNNER_TEMP"])/"velopath-location-formatter.json"
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          assert len(originals)==8 and git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          def regular_bytes(p,cap):
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==os.getuid() and 0<info.st_size<=cap
+              with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  data=stream.read(cap+1)
+                  after=os.fstat(stream.fileno())
+              def identity(x):
+                  return (x.st_dev,x.st_ino,x.st_mode,x.st_uid,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+              assert identity(info)==identity(before)==identity(after)==identity(p.lstat()) and len(data)==info.st_size
+              return data
+          rows=[]
+          for path,original in originals.items():
+              assert git("rev-parse","HEAD:"+path)==original
+              data=regular_bytes(root/path,65536)
+              digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              assert git("hash-object","--no-filters",str(root/path))==digest
+              rows.append({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":digest})
+          raw=(json.dumps({"head":os.environ["GITHUB_SHA"],"files":rows},sort_keys=True,separators=(",",":"))+"\n").encode()
+          assert len(raw)<=8192
+          if mode=="original":
+              assert not os.path.lexists(receipt) and not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          elif mode=="capture":
+              assert not os.path.lexists(target)
+              fd=os.open(receipt,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,"wb") as stream:
+                  assert stream.write(raw)==len(raw)
+              assert regular_bytes(receipt,8192)==raw
+          elif mode=="final" and not os.path.lexists(receipt):
+              assert not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          else:
+              assert mode in {"verify","final"} and regular_bytes(receipt,8192)==raw
+          print("VELOPATH_LOCATION_FORMATTER_"+mode.upper()+"_RECEIPT_PASS")
+          PY
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          paths=["mobile_app/lib/features/detection/domain/models/road_hazard.dart","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart","mobile_app/lib/features/history/data/repositories/hazard_repository.dart","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/lib/core/localization/app_localizations.dart","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart","README.md","mobile_app/test/hazard_location_integrity_test.dart","mobile_app/test/frame_ownership_test.dart"]
+          assert len(paths)==9 and len(set(paths))==9
+          assert set(git("diff","--name-status","--no-renames").splitlines()) <= {"M\t"+p for p in paths if p.endswith(".dart")}
+          assert not git("diff","--cached","--name-status")
+          assert not any(Path("mobile_app/build").rglob("*.apk"))
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          target.mkdir()
+          manifest={"head":git("rev-parse","HEAD"),"visible_tests":11,"hidden_tests":3,"new_tests":8,"baseline_serialization_tests":3,"scope":"reviewed formatted Dart source, synthetic tests, no APK, additional external model weights or native inference","files":[]}
+          for path in paths:
+              source=Path(path)
+              assert source.is_file() and not source.is_symlink() and 0<source.stat().st_size<=65536
+              data=source.read_bytes()
+              name=source.name
+              dest=target/name
+              with dest.open("xb") as f: f.write(data)
+              manifest["files"].append({"path":path,"file":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":git("hash-object","--no-filters",path)})
+          with (target/"manifest.json").open("x",encoding="utf-8") as f: json.dump(manifest,f,indent=2)
+          assert len(list(target.iterdir()))==10
+          print("VELOPATH_LOCATION_FORMATTED_SOURCE_RECEIPT_PASS")
+          PY
+      - name: Final exact source scope and no APK on every outcome
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -I - <<'PY'
+          import hashlib,json,os,stat,subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          mode="final"
+          originals={"mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd"}
+          root=Path(git("rev-parse","--show-toplevel"))
+          receipt=Path(os.environ["RUNNER_TEMP"])/"velopath-location-formatter.json"
+          target=Path(os.environ["RUNNER_TEMP"])/"velopath-formatted-source"
+          assert len(originals)==8 and git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          def regular_bytes(p,cap):
+              info=p.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_uid==os.getuid() and 0<info.st_size<=cap
+              with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  data=stream.read(cap+1)
+                  after=os.fstat(stream.fileno())
+              def identity(x):
+                  return (x.st_dev,x.st_ino,x.st_mode,x.st_uid,x.st_nlink,x.st_size,x.st_mtime_ns,x.st_ctime_ns)
+              assert identity(info)==identity(before)==identity(after)==identity(p.lstat()) and len(data)==info.st_size
+              return data
+          rows=[]
+          for path,original in originals.items():
+              assert git("rev-parse","HEAD:"+path)==original
+              data=regular_bytes(root/path,65536)
+              digest=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+              assert git("hash-object","--no-filters",str(root/path))==digest
+              rows.append({"path":path,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"git":digest})
+          raw=(json.dumps({"head":os.environ["GITHUB_SHA"],"files":rows},sort_keys=True,separators=(",",":"))+"\n").encode()
+          assert len(raw)<=8192
+          if mode=="original":
+              assert not os.path.lexists(receipt) and not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          elif mode=="capture":
+              assert not os.path.lexists(target)
+              fd=os.open(receipt,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+              with os.fdopen(fd,"wb") as stream:
+                  assert stream.write(raw)==len(raw)
+              assert regular_bytes(receipt,8192)==raw
+          elif mode=="final" and not os.path.lexists(receipt):
+              assert not os.path.lexists(target)
+              assert all(row["git"]==originals[row["path"]] for row in rows)
+              assert not git("status","--porcelain","--untracked-files=all")
+          else:
+              assert mode in {"verify","final"} and regular_bytes(receipt,8192)==raw
+          print("VELOPATH_LOCATION_FORMATTER_"+mode.upper()+"_RECEIPT_PASS")
+          PY
+          python3 -B -I - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git",*args],text=True).strip()
+          assert git("rev-parse","HEAD")==os.environ["GITHUB_SHA"]
+          allowed=["mobile_app/lib/features/detection/domain/models/road_hazard.dart","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart","mobile_app/lib/features/history/data/repositories/hazard_repository.dart","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart","mobile_app/lib/core/localization/app_localizations.dart","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart","mobile_app/test/hazard_location_integrity_test.dart","mobile_app/test/frame_ownership_test.dart"]
+          pins={"mobile_app/test/hazard_serialization_test.dart":"71eea6bd078daa41dca586a1c3b6f364e71e4d5e","mobile_app/test/full_pipeline_inference_test.dart":"9bd8cb659d60bfc7306c3db5b3cb9d67a3d72417","mobile_app/pubspec.yaml":"83e28e95047a3489a3f9be1513546227ffa2267f","mobile_app/pubspec.lock":"d5a590fb793810262e69f273cc8f88b85b57498e","mobile_app/lib/features/telemetry/services/gps_service.dart":"c31815582b0a5e24070ccef701b84ae27b5fbdb2","mobile_app/lib/features/detection/presentation/bloc/detection_event.dart":"c20f0648a9c0cdc095e105c96e080058cd2b690c","mobile_app/lib/features/detection/presentation/bloc/detection_state.dart":"52699c4de7cb18eb95d164224e1a6e63432d1b5d","mobile_app/lib/features/detection/domain/models/detection_result.dart":"e296926495a629a22d49b40383488fd6097d7661","mobile_app/analysis_options.yaml":"0d2902135caece481a035652d88970c80e29cc7e","mobile_app/lib/features/detection/domain/models/road_hazard.dart":"0fc5e5430e9f41773dc5eb49664afe2365144055","mobile_app/lib/features/detection/domain/models/road_hazard.g.dart":"983a239f870fdc310dabbf7f2d9a25a25d56911a","mobile_app/lib/features/history/data/repositories/hazard_repository.dart":"b034bf3631b498583531af8d5747b4eaa4c4e6fe","mobile_app/lib/features/detection/presentation/bloc/detection_bloc.dart":"32861a12376dbfed58cf76472b6d64a3a33e3cb3","mobile_app/lib/core/localization/app_localizations.dart":"b230c947029808667a9fc1dc53d097e38a564a19","mobile_app/lib/features/history/presentation/pages/hazard_log_screen.dart":"0828009d03d2ee7b02fdb0688c2c7eb64a81dd0a","README.md":"03fda7d46a8ab2a770ff8d7841584c7b4e7197ee","mobile_app/test/hazard_location_integrity_test.dart":"47a69a55ecb44c945f3fb2cde7f2d6a06ebca1f6","mobile_app/test/frame_ownership_test.dart":"ed57e4d547f430d16cb0106489d505a1952f0ebd",".github/workflows/mobile_ci_cd.yaml":"f783ab425f6c26919ca88ddc7be594de4f3dd3fe"}
+          assert not git("diff","--cached","--name-status")
+          changed=set(git("diff","--name-status","--no-renames").splitlines())
+          assert changed <= {"M\t"+p for p in allowed}
+          assert not git("ls-files","--others","--exclude-standard")
+          for path,digest in pins.items():
+              p=Path(path)
+              assert p.is_file() and not p.is_symlink() and git("rev-parse","HEAD:"+path)==digest
+              if path not in allowed:
+                  assert git("hash-object","--no-filters",path)==digest
+          workflow=".github/workflows/velopath-location-integrity-qualification.yml"
+          assert git("hash-object","--no-filters",workflow)==git("rev-parse","HEAD:"+workflow)
+          assert not any(Path("mobile_app/build").rglob("*.apk"))
+          print("VELOPATH_LOCATION_FINAL_SOURCE_SCOPE_PASS")
+          PY
+      - name: Retain only reviewed formatted source and receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: velopath-location-reviewed-source-f052eeaf-v2
+          path: ${{ runner.temp }}/velopath-formatted-source/*
+          if-no-files-found: error
+          retention-days: 1

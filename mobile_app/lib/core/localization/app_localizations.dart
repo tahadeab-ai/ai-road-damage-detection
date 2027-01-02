@@ -158,6 +158,8 @@ class AppStrings {
   static String get evidenceViewerTitle =>
       isArabic ? 'معاينة إثبات الضرر' : 'Hazard Evidence Preview';
   static String get coordinates => isArabic ? 'الإحداثيات' : 'Coordinates';
+  static String get locationUnavailable =>
+      isArabic ? 'الموقع غير متاح' : 'Location unavailable';
   static String get speed => isArabic ? 'السرعة' : 'Speed';
   static String get recordedAt => isArabic ? 'وقت التسجيل' : 'Recorded At';
   static String get confidence => isArabic ? 'نسبة التأكيد' : 'Confidence';

@@ -593,6 +593,9 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
               break;
           }
 
+          // Bind the latest service observation at confirmed evidence capture,
+          // not a newer fix that may arrive while the snapshot is being saved.
+          final gpsAtEvidence = state.gpsData;
           final snapshotPath = await _captureSnapshot(int8Buffer, det);
           // If stopped during a capture, never dispatch a new history write.
           // An already dispatched capture/write is not automatically undone.
@@ -600,10 +603,11 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
           final hazard = RoadHazard.fromDetection(
             id: '${track.formattedTrackId}_${det.classId}_${now.millisecondsSinceEpoch ~/ 1000}',
             detection: det,
-            latitude: state.gpsData.latitude,
-            longitude: state.gpsData.longitude,
-            speedKmh: state.gpsData.speedKmh,
-            address: state.gpsData.address,
+            latitude: gpsAtEvidence.latitude,
+            longitude: gpsAtEvidence.longitude,
+            speedKmh: gpsAtEvidence.speedKmh,
+            address: gpsAtEvidence.address,
+            isGpsLocked: gpsAtEvidence.isGpsLocked,
             snapshotPath: snapshotPath,
           );
           final logged = await hazardRepository.logHazard(hazard);

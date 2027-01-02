@@ -45,6 +45,8 @@ The repository includes [RDD2022 training and evaluation notebooks](notebooks/),
 - **Spectral Road Surface Gate & Lens Occlusion Banners**: Live safety gating that pauses inference on non-road indoor objects and warns the driver when the windshield or camera lens is occluded.
 - **Dual-Tier Glassmorphic Obsidian HUD**: A two-tier layout with live speedometer, frame-time latency telemetry, language switcher (AR/EN), GPS lock indicator, and quick control dock.
 
+- **Current source, local history export**: Hazards with unavailable GPS fixes retain their incident records but export null GeoJSON geometry and blank CSV coordinate/address fields. Legacy records at (0,0) without recorded fix provenance are treated as unlocated; newly recorded valid origin and zero-axis fixes remain valid. Existing stored rows are not rewritten. This is a data representation rule, not proof of physical GPS accuracy.
+
 ---
 
 ## 🇸🇦 الملخص التنفيذي بالعربية (Executive Summary in Arabic)

@@ -335,7 +335,9 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                hazard.address,
+                                hazard.hasKnownLocation
+                                    ? hazard.address
+                                    : AppStrings.locationUnavailable,
                                 style: TextStyle(
                                   color:
                                       Theme.of(context).colorScheme.onSurface,
@@ -353,21 +355,23 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                         // Telemetry: Coordinates & Speed
                         Row(
                           children: [
-                            Icon(Icons.navigation_outlined,
-                                size: 13,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${hazard.latitude.toStringAsFixed(4)}, ${hazard.longitude.toStringAsFixed(4)}',
-                              style: TextStyle(
+                            if (hazard.hasKnownLocation) ...[
+                              Icon(Icons.navigation_outlined,
+                                  size: 13,
                                   color: Theme.of(context)
                                       .colorScheme
-                                      .onSurfaceVariant,
-                                  fontSize: 10,
-                                  fontFamily: 'monospace'),
-                            ),
+                                      .onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${hazard.latitude.toStringAsFixed(4)}, ${hazard.longitude.toStringAsFixed(4)}',
+                                style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                    fontSize: 10,
+                                    fontFamily: 'monospace'),
+                              ),
+                            ],
                             const Spacer(),
                             Icon(Icons.speed_rounded,
                                 size: 13,
@@ -555,12 +559,18 @@ class _HazardLogScreenState extends State<HazardLogScreen> {
                       ),
                       const SizedBox(height: 14),
                       _buildDetailRow(
-                          Icons.location_on_outlined, hazard.address),
-                      const SizedBox(height: 8),
-                      _buildDetailRow(
-                        Icons.navigation_outlined,
-                        '${AppStrings.coordinates}: ${hazard.latitude.toStringAsFixed(5)}, ${hazard.longitude.toStringAsFixed(5)}',
+                        Icons.location_on_outlined,
+                        hazard.hasKnownLocation
+                            ? hazard.address
+                            : AppStrings.locationUnavailable,
                       ),
+                      if (hazard.hasKnownLocation) ...[
+                        const SizedBox(height: 8),
+                        _buildDetailRow(
+                          Icons.navigation_outlined,
+                          '${AppStrings.coordinates}: ${hazard.latitude.toStringAsFixed(5)}, ${hazard.longitude.toStringAsFixed(5)}',
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       _buildDetailRow(
                         Icons.speed_rounded,

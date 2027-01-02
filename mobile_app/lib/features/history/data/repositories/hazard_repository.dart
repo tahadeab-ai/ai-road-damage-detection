@@ -28,7 +28,7 @@ class HazardRepository {
     if (_box == null) await initialize();
 
     // 1. Vehicle Movement Gate: Suppress logging if stationary / parking (speed < 5 km/h)
-    if (hazard.speedKmh < 5.0 && hazard.latitude != 0.0) {
+    if (hazard.speedKmh < 5.0 && hazard.hasKnownLocation) {
       return false; // Suppressed while stationary/parking
     }
 
@@ -42,7 +42,7 @@ class HazardRepository {
       if (elapsedSec >= 8.0) return false;
 
       // Check distance if GPS coords are available
-      if (hazard.latitude != 0.0 && h.latitude != 0.0) {
+      if (hazard.hasKnownLocation && h.hasKnownLocation) {
         final dist = GeolocatorPlatform.instance.distanceBetween(
           h.latitude,
           h.longitude,

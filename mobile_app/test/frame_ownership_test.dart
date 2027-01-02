@@ -443,6 +443,46 @@ void main() {
     expect(f.bloc.state.criticalHazardAlert, isNull);
   });
 
+  for (final lockedAtCapture in [true, false]) {
+    test('hazard preserves GPS snapshot when lock changes during capture ($lockedAtCapture)',
+        () async {
+      final f = _Fixture();
+      addTearDown(f.cleanup);
+      await f.start();
+      await f.finishFrame();
+      await f.finishFrame();
+      const locked = GpsData(
+        latitude: 0,
+        longitude: 0,
+        speedKmh: 20,
+        address: 'Synthetic confirmed origin',
+        isGpsLocked: true,
+      );
+      final atCapture = lockedAtCapture ? locked : GpsData.empty;
+      final later = lockedAtCapture ? GpsData.empty : locked;
+      f.bloc.add(UpdateTelemetryData(atCapture));
+      await _until(() => identical(f.bloc.state.gpsData, atCapture));
+      f.pendingCapture = Completer<String>();
+      final third = await f.nextFrame();
+      third.result.complete([_hazard]);
+      await _until(() => f.captures.length == 1);
+      f.bloc.add(UpdateTelemetryData(later));
+      await _until(() => identical(f.bloc.state.gpsData, later));
+      expect(f.repository.writes, isEmpty);
+      f.pendingCapture!.complete('');
+      await _until(() => !f.bloc.isProcessingFrame);
+      expect(f.repository.writes, hasLength(1));
+      final hazard = f.repository.writes.single;
+      expect(hazard.gpsFixRecorded, lockedAtCapture);
+      expect(hazard.latitude, atCapture.latitude);
+      expect(hazard.longitude, atCapture.longitude);
+      expect(hazard.address, atCapture.address);
+      expect(hazard.speedKmh, atCapture.speedKmh);
+      expect(hazard.hasKnownLocation, lockedAtCapture);
+      expect(identical(f.bloc.state.gpsData, later), isTrue);
+    });
+  }
+
   test('already-dispatched write settles without reviving retired preview',
       () async {
     final f = _Fixture();

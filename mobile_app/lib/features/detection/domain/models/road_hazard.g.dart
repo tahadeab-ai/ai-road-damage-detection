@@ -23,13 +23,14 @@ class RoadHazardAdapter extends TypeAdapter<RoadHazard> {
       timestamp: DateTime.fromMillisecondsSinceEpoch(fields[7] as int),
       address: fields[8] as String,
       snapshotPath: fields[9] as String?,
+      gpsFixRecorded: fields[10] as bool?,
     );
   }
 
   @override
   void write(BinaryWriter writer, RoadHazard obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -49,7 +50,9 @@ class RoadHazardAdapter extends TypeAdapter<RoadHazard> {
       ..writeByte(8)
       ..write(obj.address)
       ..writeByte(9)
-      ..write(obj.snapshotPath);
+      ..write(obj.snapshotPath)
+      ..writeByte(10)
+      ..write(obj.gpsFixRecorded);
   }
 
   @override

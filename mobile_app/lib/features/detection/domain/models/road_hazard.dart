@@ -36,6 +36,19 @@ class RoadHazard extends Equatable {
   @HiveField(9)
   final String? snapshotPath;
 
+  /// GPS lock captured with this incident. Null is legacy provenance only.
+  @HiveField(10)
+  final bool? gpsFixRecorded;
+
+  /// Historical origin (0,0) is ambiguous without the old missing flag.
+  /// A newly confirmed fix at either zero axis, including the origin, is valid.
+  bool get hasKnownLocation =>
+      latitude.isFinite &&
+      longitude.isFinite &&
+      latitude.abs() <= 90 &&
+      longitude.abs() <= 180 &&
+      (gpsFixRecorded ?? (latitude != 0.0 || longitude != 0.0));
+
   /// Alias for snapshotPath for backward & evidence capture compatibility.
   String? get imagePath => snapshotPath;
 
@@ -50,6 +63,7 @@ class RoadHazard extends Equatable {
     required this.timestamp,
     required this.address,
     this.snapshotPath,
+    this.gpsFixRecorded,
   });
 
   factory RoadHazard.fromDetection({
@@ -59,6 +73,7 @@ class RoadHazard extends Equatable {
     required double longitude,
     required double speedKmh,
     required String address,
+    required bool isGpsLocked,
     String? snapshotPath,
   }) {
     return RoadHazard(
@@ -72,6 +87,7 @@ class RoadHazard extends Equatable {
       timestamp: DateTime.now(),
       address: address,
       snapshotPath: snapshotPath,
+      gpsFixRecorded: isGpsLocked,
     );
   }
 
@@ -79,10 +95,12 @@ class RoadHazard extends Equatable {
   Map<String, dynamic> toGeoJsonFeature() {
     return {
       'type': 'Feature',
-      'geometry': {
-        'type': 'Point',
-        'coordinates': [longitude, latitude],
-      },
+      'geometry': hasKnownLocation
+          ? {
+              'type': 'Point',
+              'coordinates': [longitude, latitude],
+            }
+          : null,
       'properties': {
         'id': id,
         'class': defectClass,
@@ -90,14 +108,18 @@ class RoadHazard extends Equatable {
         'confidence': confidence,
         'speed_kmh': speedKmh,
         'timestamp': timestamp.toIso8601String(),
-        'address': address,
+        'address': hasKnownLocation ? address : '',
       },
     };
   }
 
   /// Converts this record to CSV row format.
   String toCsvRow() {
-    return '$id,"$defectClass",$classId,$confidence,$latitude,$longitude,$speedKmh,"${timestamp.toIso8601String()}","$address"';
+    final known = hasKnownLocation;
+    final lat = known ? latitude.toString() : '';
+    final lng = known ? longitude.toString() : '';
+    final exportedAddress = known ? address : '';
+    return '$id,"$defectClass",$classId,$confidence,$lat,$lng,$speedKmh,"${timestamp.toIso8601String()}","$exportedAddress"';
   }
 
   static String csvHeader() {
@@ -116,5 +138,6 @@ class RoadHazard extends Equatable {
         timestamp,
         address,
         snapshotPath,
+        gpsFixRecorded,
       ];
 }
