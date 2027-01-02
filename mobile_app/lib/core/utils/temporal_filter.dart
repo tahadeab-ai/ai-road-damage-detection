@@ -99,13 +99,16 @@ class TemporalFilter {
   }) {
     final now = timestamp ?? DateTime.now();
     final matchedIndices = <int>{};
+    // A newborn candidate has already received this frame's observation.
+    // Only tracks that existed before the frame may receive another hit.
+    final priorTrackCount = _trackedPool.length;
 
     // 1. Associate incoming detections with existing tracked objects using IoU & Centroid Distance
     for (final raw in rawDetections) {
       int? bestMatchIdx;
       double bestScore = 0.0;
 
-      for (int i = 0; i < _trackedPool.length; i++) {
+      for (int i = 0; i < priorTrackCount; i++) {
         if (matchedIndices.contains(i)) continue;
         final tracked = _trackedPool[i];
 
