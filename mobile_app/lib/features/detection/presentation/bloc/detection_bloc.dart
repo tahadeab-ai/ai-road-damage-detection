@@ -113,7 +113,10 @@ class DetectionBloc extends Bloc<DetectionEvent, DetectionState> {
         inferenceLatencyMs: 0,
         fps: 0,
         sceneStatusText: message,
-        lastPipelineError: () => null,
+        // Camera/preview retirement must not erase the uninitialized
+        // model failure that keeps Retry available. Only initialization
+        // owns that error; initialized preview errors are still cleared.
+        lastPipelineError: current.isInitialized ? () => null : null,
       );
 
   DetectionBloc({

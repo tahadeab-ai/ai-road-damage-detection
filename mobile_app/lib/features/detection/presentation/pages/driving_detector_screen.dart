@@ -488,9 +488,13 @@ class _DrivingDetectorScreenState extends State<DrivingDetectorScreen>
                         );
                       },
                       onOpenAnalytics: () {
+                        // Read once at selection, not when the HUD or route
+                        // widget was built. The summary remains a snapshot.
+                        final summaryState = context.read<DetectionBloc>().state;
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => StatisticsScreen(state: state),
+                            builder: (_) =>
+                                StatisticsScreen(state: summaryState),
                           ),
                         );
                       },
