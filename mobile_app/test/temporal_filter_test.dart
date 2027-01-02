@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:road_guard_mobile/core/utils/temporal_filter.dart';
+import 'package:road_guard_mobile/core/utils/nms_utils.dart';
 import 'package:road_guard_mobile/features/detection/domain/models/detection_result.dart';
 
 void main() {
@@ -76,6 +77,78 @@ void main() {
       expect(filter.activeTracked.first.streak, equals(3));
       expect(filter.activeTracked.first.isConfirmed, isTrue);
       expect(filter.activeTracked.first.isCritical, isTrue);
+    });
+
+    // Both boxes survive the production 0.35 NMS cutoff but are close
+    // enough for the existing dual association rule. A second box from
+    // one frame must not advance a newly born track's hit count.
+    const nearbyA = DetectionResult(
+      classId: 3,
+      className: 'Pothole',
+      confidence: 0.90,
+      normalizedRect: Rect.fromLTWH(0.20, 0.40, 0.20, 0.20),
+    );
+    const nearbyB = DetectionResult(
+      classId: 3,
+      className: 'Pothole',
+      confidence: 0.80,
+      normalizedRect: Rect.fromLTWH(0.32, 0.40, 0.20, 0.20),
+    );
+
+    test('same-frame nearby detections cannot confirm on the next frame', () {
+      final now = DateTime.utc(2026, 1, 2);
+      final pair = NmsUtils.performNMS(
+        [nearbyA, nearbyB],
+        iouThreshold: 0.35,
+      );
+      expect(pair.length, 2);
+      final iou = NmsUtils.calculateIoU(
+          nearbyA.normalizedRect, nearbyB.normalizedRect);
+      expect(iou, closeTo(0.25, 0.0001));
+      expect(iou, greaterThan(0.12));
+      expect((nearbyA.normalizedRect.center -
+              nearbyB.normalizedRect.center).distance, lessThan(0.22));
+
+      final first = filter.processFrame(pair, timestamp: now);
+      expect(first.map((track) => track.streak).toList(), [1, 1]);
+      expect(first.every((track) => track.isCandidate), isTrue);
+      final firstId = first.first.trackingId;
+
+      final second = filter.processFrame([nearbyA],
+          timestamp: now.add(const Duration(milliseconds: 33)));
+      expect(second.singleWhere((track) => track.trackingId == firstId).streak,
+          2);
+      expect(second.any((track) => track.isConfirmed || track.isCritical),
+          isFalse);
+
+      final third = filter.processFrame([nearbyA],
+          timestamp: now.add(const Duration(milliseconds: 66)));
+      final confirmed = third.where((track) => track.isConfirmed).toList();
+      expect(confirmed.length, 1);
+      expect(confirmed.single.trackingId, firstId);
+      expect(confirmed.single.streak, 3);
+      expect(confirmed.single.isCritical, isTrue);
+    });
+
+    test('two persistent nearby defects retain distinct one-hit-per-frame tracks',
+        () {
+      final now = DateTime.utc(2026, 1, 2);
+      final pair = NmsUtils.performNMS(
+        [nearbyA, nearbyB],
+        iouThreshold: 0.35,
+      );
+      expect(pair.length, 2);
+
+      for (var frame = 0; frame < 3; frame++) {
+        final tracks = filter.processFrame(pair,
+            timestamp: now.add(Duration(milliseconds: 33 * frame)));
+        expect(tracks.map((track) => track.trackingId).toList(), [1, 2]);
+        expect(tracks.map((track) => track.streak).toList(),
+            [frame + 1, frame + 1]);
+        expect(tracks.every((track) => track.isConfirmed == (frame == 2)),
+            isTrue);
+      }
+      expect(filter.activeTracked.every((track) => track.isCritical), isTrue);
     });
 
     test('EMA smoothing blends coordinates between consecutive frames', () {
