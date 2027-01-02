@@ -29,19 +29,37 @@ class GpsData {
   );
 }
 
-/// Service managing device GNSS/GPS positioning and street reverse geocoding.
+/// Device location updates are authoritative. Address lookup is optional
+/// enrichment and never delays or replaces a newer location or lost fix.
 class GpsService {
-  StreamSubscription<Position?>? _positionSubscription;
+  GpsService({
+    Stream<Position?> Function()? positionStream,
+    Future<String?> Function(double, double)? reverseGeocode,
+    Duration Function()? elapsed,
+  })  : _positionStream = positionStream,
+        _geocode = reverseGeocode ?? _lookupAddress,
+        _elapsed = elapsed {
+    _clock.start();
+  }
+
+  final Stream<Position?> Function()? _positionStream;
+  final Future<String?> Function(double, double) _geocode;
+  final Duration Function()? _elapsed;
+  final Stopwatch _clock = Stopwatch();
   final _gpsDataController = StreamController<GpsData>.broadcast();
+  StreamSubscription<Position?>? _positionSubscription;
+  bool _disposed = false;
+  int _fixGeneration = 0;
+  bool _geocodingInFlight = false;
+  Duration? _lastGeocodeStart;
 
   Stream<GpsData> get gpsStream => _gpsDataController.stream;
   GpsData _currentGpsData = GpsData.empty;
   GpsData get currentGpsData => _currentGpsData;
 
-  DateTime _lastGeocodingTime = DateTime.fromMillisecondsSinceEpoch(0);
-  String _cachedAddress = 'Locating Roadway...';
-
   Stream<Position?> _positions() {
+    final injected = _positionStream;
+    if (injected != null) return injected();
     if (Platform.isIOS || Platform.isMacOS) {
       return GeolocatorApple().getPositionStream(
           locationSettings: const LocationSettings(distanceFilter: 5));
@@ -50,11 +68,15 @@ class GpsService {
         .receiveBroadcastStream()
         .map((event) {
       if (event == null) return null;
-      final values = (event as List).cast<double>();
+      if (event is! List ||
+          event.length != 3 ||
+          event.any((value) => value is! num)) {
+        throw const FormatException('Invalid location event');
+      }
       return Position(
-          latitude: values[0],
-          longitude: values[1],
-          speed: values[2],
+          latitude: (event[0] as num).toDouble(),
+          longitude: (event[1] as num).toDouble(),
+          speed: (event[2] as num).toDouble(),
           timestamp: DateTime.now(),
           accuracy: 0,
           altitude: 0,
@@ -66,68 +88,119 @@ class GpsService {
   }
 
   Future<void> initialize() async {
+    if (_disposed || _positionSubscription != null) return;
     try {
-      _positionSubscription ??= _positions().listen(
-        (position) async {
-          if (position == null) {
-            _updateGpsData(GpsData.empty);
-            return;
-          }
-          final speedKmh = position.speed > 0 ? (position.speed * 3.6) : 0.0;
-          final address =
-              await _reverseGeocode(position.latitude, position.longitude);
-
-          final data = GpsData(
-            latitude: position.latitude,
-            longitude: position.longitude,
-            speedKmh: speedKmh,
-            address: address,
-            isGpsLocked: true,
-          );
-          _updateGpsData(data);
+      _positionSubscription = _positions().listen(
+        _acceptPosition,
+        onError: (Object error) {
+          debugPrint('[GpsService] Position unavailable');
+          _acceptPosition(null);
         },
-        onError: (e) {
-          debugPrint('[GpsService] Position error: $e');
+        onDone: () {
+          _positionSubscription = null;
+          _acceptPosition(null);
         },
       );
-    } catch (e) {
-      debugPrint('[GpsService] Initialization error: $e');
+    } catch (_) {
+      debugPrint('[GpsService] Initialization unavailable');
+      _acceptPosition(null);
     }
   }
 
+  void _acceptPosition(Position? position) {
+    if (_disposed) return;
+    final generation = ++_fixGeneration;
+    if (position == null ||
+        !position.latitude.isFinite ||
+        !position.longitude.isFinite ||
+        position.latitude.abs() > 90 ||
+        position.longitude.abs() > 180) {
+      _updateGpsData(GpsData.empty);
+      return;
+    }
+
+    final lat = position.latitude;
+    final lng = position.longitude;
+    final convertedSpeed = position.speed * 3.6;
+    final speed = convertedSpeed.isFinite && convertedSpeed > 0
+        ? convertedSpeed
+        : 0.0;
+    final fallback = '${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}';
+    _updateGpsData(GpsData(
+      latitude: lat,
+      longitude: lng,
+      speedKmh: speed,
+      address: fallback,
+      isGpsLocked: true,
+    ));
+
+    // Limit attempts, not only successful lookups, and do not start another
+    // request while a previous platform geocoder is unresolved.
+    final elapsed = _elapsed?.call() ?? _clock.elapsed;
+    final lastStart = _lastGeocodeStart;
+    if (_geocodingInFlight ||
+        (lastStart != null &&
+            elapsed - lastStart < const Duration(seconds: 10))) {
+      return;
+    }
+    _lastGeocodeStart = elapsed;
+    _geocodingInFlight = true;
+    unawaited(_enrichAddress(generation, lat, lng, speed));
+  }
+
+  Future<void> _enrichAddress(
+      int generation, double lat, double lng, double speed) async {
+    try {
+      final address = (await _geocode(lat, lng))?.trim();
+      if (_disposed ||
+          generation != _fixGeneration ||
+          address == null ||
+          address.isEmpty) {
+        return;
+      }
+      _updateGpsData(GpsData(
+        latitude: lat,
+        longitude: lng,
+        speedKmh: speed,
+        address: address,
+        isGpsLocked: true,
+      ));
+    } catch (_) {
+      // The already-published coordinates remain valid if geocoding fails.
+    } finally {
+      _geocodingInFlight = false;
+    }
+  }
+
+  static Future<String?> _lookupAddress(double lat, double lng) async {
+    final placemarks = await placemarkFromCoordinates(lat, lng);
+    if (placemarks.isEmpty) return null;
+    final p = placemarks.first;
+    final street = p.street?.isNotEmpty == true ? p.street : p.name;
+    final locality = p.locality ?? p.subAdministrativeArea;
+    return [street, locality]
+        .whereType<String>()
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .join(', ');
+  }
+
   void _updateGpsData(GpsData data) {
+    if (_disposed) return;
     _currentGpsData = data;
     if (!_gpsDataController.isClosed) {
       _gpsDataController.add(data);
     }
   }
 
-  /// Throttled reverse geocoding to prevent rate limiting geocoding services.
-  Future<String> _reverseGeocode(double lat, double lng) async {
-    final now = DateTime.now();
-    if (now.difference(_lastGeocodingTime).inSeconds < 10) {
-      return _cachedAddress;
-    }
-
-    try {
-      final placemarks = await placemarkFromCoordinates(lat, lng);
-      if (placemarks.isNotEmpty) {
-        final p = placemarks.first;
-        final street = p.street?.isNotEmpty == true ? p.street : p.name;
-        final locality = p.locality ?? p.subAdministrativeArea ?? '';
-        _cachedAddress = '$street, $locality'.trim();
-        _lastGeocodingTime = now;
-      }
-    } catch (_) {
-      // In case offline, retain coordinate summary
-      _cachedAddress =
-          '${lat.toStringAsFixed(4)}°N, ${lng.toStringAsFixed(4)}°E';
-    }
-    return _cachedAddress;
-  }
-
   void dispose() {
-    _positionSubscription?.cancel();
-    _gpsDataController.close();
+    if (_disposed) return;
+    _disposed = true;
+    ++_fixGeneration;
+    _currentGpsData = GpsData.empty;
+    _clock.stop();
+    unawaited(_positionSubscription?.cancel());
+    _positionSubscription = null;
+    unawaited(_gpsDataController.close());
   }
 }
