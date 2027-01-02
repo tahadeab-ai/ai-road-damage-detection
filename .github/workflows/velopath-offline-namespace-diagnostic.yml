@@ -1,0 +1,347 @@
+name: VeloPath offline namespace admission diagnosis
+on:
+  push:
+    branches: ['qual/velopath-offline-namespace-c3992a68-diagnostic-v1']
+    paths: ['.github/workflows/velopath-offline-namespace-diagnostic.yml']
+permissions: {}
+jobs:
+  diagnose:
+    if: github.event_name == 'push' && github.run_attempt == '1' && github.repository == 'tahadeab-ai/ai-road-damage-detection' && github.ref == 'refs/heads/qual/velopath-offline-namespace-c3992a68-diagnostic-v1' && github.event.before == '0000000000000000000000000000000000000000' && github.event.created == true && github.event.deleted == false && github.event.sender.login == github.repository_owner && github.event.sender.id == 298242713
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    concurrency:
+      group: velopath-offline-namespace-c3992a68-diagnostic-v1
+      cancel-in-progress: false
+    env:
+      BASH_ENV: ''
+      ENV: ''
+    steps:
+      - name: Diagnose original isolated namespace admission only (no checkout)
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B - <<'PY'
+          import errno, json, os, re, selectors, signal, stat, subprocess, sys, time
+          from pathlib import Path
+
+          PREFIX = "VELOPATH_NS_DIAGNOSTIC_"
+          BRANCH = "refs/heads/qual/velopath-offline-namespace-c3992a68-diagnostic-v1"
+          WORKFLOW = ".github/workflows/velopath-offline-namespace-diagnostic.yml"
+          REPO = "tahadeab-ai/ai-road-damage-detection"
+          CAP = 4096
+          ENV = {"PATH": "/usr/sbin:/usr/bin", "LANG": "C", "LC_ALL": "C",
+                 "BASH_ENV": "", "ENV": ""}
+          def emit(marker):
+              print(PREFIX + marker, flush=True)
+          def hold(stage):
+              emit("HOLD_" + stage)
+              raise SystemExit(1)
+          def unexpected(_kind,_value,_trace):
+              emit("HOLD_UNEXPECTED")
+          sys.excepthook=unexpected
+          def check(ok, stage):
+              if not ok:
+                  hold(stage)
+          def ns(kind):
+              path = "/proc/self/ns/" + kind
+              link = os.readlink(path)
+              if re.fullmatch(kind + r":\[[1-9][0-9]*\]", link) is None:
+                  raise ValueError("NS_SHAPE")
+              info = os.stat(path)
+              if info.st_ino != int(link.split("[")[1][:-1]):
+                  raise ValueError("NS_ID")
+              return (info.st_dev, info.st_ino)
+          def fd_ns(fd):
+              info = os.fstat(fd)
+              return (info.st_dev, info.st_ino)
+          def root_protected(path):
+              info=path.lstat()
+              return info.st_uid == 0 and not (info.st_mode & 0o022)
+          def tool(name, expected):
+              p=Path(name)
+              final=p.resolve(strict=True)
+              if final != Path(expected):
+                  return False
+              for parent in (final.parent,*final.parent.parents):
+                  if not parent.is_dir() or parent.is_symlink() or not root_protected(parent):
+                      return False
+              if p != final and p.is_symlink() and p.lstat().st_uid != 0:
+                  return False
+              info=final.lstat()
+              if not stat.S_ISREG(info.st_mode) or not root_protected(final):
+                  return False
+              if info.st_mode & (stat.S_ISUID | stat.S_ISGID) or not os.access(final,os.X_OK):
+                  return False
+              try:
+                  # No executable file capabilities are admitted.
+                  os.getxattr(final, "security.capability", follow_symlinks=False)
+                  return False
+              except OSError as exc:
+                  return exc.errno == errno.ENODATA
+          def event():
+              head=os.environ.get("GITHUB_SHA","")
+              check(re.fullmatch(r"[0-9a-f]{40}",head) is not None,"EVENT")
+              check(os.environ.get("GITHUB_REPOSITORY")==REPO and
+                    os.environ.get("GITHUB_REF")==BRANCH and
+                    os.environ.get("GITHUB_EVENT_NAME")=="push" and
+                    os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and
+                    os.environ.get("GITHUB_WORKFLOW_SHA")==head and
+                    os.environ.get("GITHUB_WORKFLOW_REF")==REPO+"/"+WORKFLOW+"@"+BRANCH,
+                    "EVENT")
+              with open(os.environ["GITHUB_EVENT_PATH"],"rb") as source:
+                  data=source.read(1048577)
+              check(0<len(data)<=1048576,"EVENT")
+              value=json.loads(data)
+              check(value.get("before")=="0"*40 and value.get("after")==head and
+                    value.get("ref")==BRANCH and value.get("created") is True and
+                    value.get("deleted") is False and value.get("forced") is False and
+                    value.get("sender",{}).get("login")=="tahadeab-ai" and
+                    value.get("sender",{}).get("id")==298242713,"EVENT")
+
+          # Only the fixed original stock unshare route, never root escalation.
+          CHILD = r'''
+          import json, os, re, selectors, stat, subprocess, sys, time
+          CAP=4096
+          stages=("ENTERED","DISTINCT_PASS","ONLY_LO_PASS","LO_UP_PASS","ORIGINAL_ROUTE_PASS","INNER_FINAL_PASS")
+          def emit(stage):
+              print(stage,flush=True)
+          def hold(stage):
+              emit("HOLD_"+stage)
+              raise SystemExit(1)
+          def require(ok,stage):
+              if not ok: hold(stage)
+          def ns(kind):
+              p="/proc/self/ns/"+kind
+              link=os.readlink(p); info=os.stat(p)
+              if re.fullmatch(kind+r":\[[1-9][0-9]*\]",link) is None or info.st_ino!=int(link.split("[")[1][:-1]):
+                  raise ValueError("NS")
+              return (info.st_dev,info.st_ino)
+          def unique(pairs):
+              out={}
+              for k,v in pairs:
+                  if k in out: raise ValueError("DUPLICATE")
+                  out[k]=v
+              return out
+          def bounded(path,cap):
+              with open(path,"rb") as source: raw=source.read(cap+1)
+              if len(raw)>cap: raise ValueError("CAP")
+              return raw
+          def ip(args,stage):
+              # Exact fixed stock ip commands only, all in this namespace.
+              p=subprocess.Popen(["/usr/sbin/ip",*args],stdin=subprocess.DEVNULL,
+                  stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={"PATH":"/usr/sbin:/usr/bin","LANG":"C","LC_ALL":"C"})
+              sel=None
+              data=[bytearray(),bytearray()]
+              deadline=time.monotonic()+2
+              bad=False
+              try:
+                  sel=selectors.DefaultSelector()
+                  sel.register(p.stdout,selectors.EVENT_READ,0);sel.register(p.stderr,selectors.EVENT_READ,1)
+                  while sel.get_map():
+                      if time.monotonic()>=deadline:
+                          bad=True;break
+                      for key,_ in sel.select(timeout=0.05):
+                          part=os.read(key.fileobj.fileno(),4096)
+                          if not part: sel.unregister(key.fileobj);continue
+                          if len(data[key.data])+len(part)>CAP:
+                              bad=True;break
+                          data[key.data].extend(part)
+                      if bad: break
+              except (OSError,ValueError,RuntimeError):
+                  bad=True
+              finally:
+                  if sel is not None:
+                      try: sel.close()
+                      except OSError: bad=True
+              # Do not exit while a possibly live command remains. The outer
+              # exact group supervisor owns timeout/overflow retirement.
+              if bad:
+                  while True: time.sleep(1)
+              try: code=p.wait(timeout=max(0.01,deadline-time.monotonic()))
+              except subprocess.TimeoutExpired:
+                  while True: time.sleep(1)
+              if code!=0 or data[1]: hold(stage)
+              return bytes(data[0])
+          def exact_lo(stage,up):
+              same(stage)
+              rows=json.loads(ip(["-j","link","show"],stage).decode("utf-8","strict"),object_pairs_hook=unique)
+              require(type(rows) is list and len(rows)==1 and type(rows[0]) is dict,stage)
+              row=rows[0]; flags=row.get("flags")
+              require(row.get("ifname")=="lo" and row.get("ifindex")==1 and row.get("link_type")=="loopback" and
+                      type(flags) is list and all(type(x) is str for x in flags) and "LOOPBACK" in flags and
+                      (not up or "UP" in flags),stage)
+              same(stage)
+          def routes(stage):
+              same(stage)
+              require(not ip(["route","show","default"],stage).strip(),stage)
+              same(stage)
+              require(not ip(["-6","route","show","default"],stage).strip(),stage)
+              same(stage)
+          def same(stage):
+              require(ns("net")==inner_net and ns("user")==inner_user and
+                      inner_net!=outer_net and inner_user!=outer_user and
+                      os.geteuid()==0 and os.getegid()==0,stage)
+          emit("ENTERED")
+          stage="DISTINCT"
+          try:
+              outer_net=tuple(int(x) for x in sys.argv[1:3])
+              outer_user=tuple(int(x) for x in sys.argv[3:5])
+              outer_uid,outer_gid=map(int,sys.argv[5:7])
+              require(len(sys.argv)==7 and outer_uid>0 and outer_gid>0,stage)
+              inner_net,inner_user=ns("net"),ns("user")
+              same(stage)
+              require(bounded("/proc/self/uid_map",256).split()==[b"0",str(outer_uid).encode(),b"1"] and
+                      bounded("/proc/self/gid_map",256).split()==[b"0",str(outer_gid).encode(),b"1"],stage)
+              emit("DISTINCT_PASS")
+              stage="ONLY_LO"
+              exact_lo(stage,False)
+              emit("ONLY_LO_PASS")
+              stage="LO_CAPABILITY"
+              fields=[line for line in bounded("/proc/self/status",16384).splitlines() if line.startswith(b"CapEff:")]
+              require(len(fields)==1 and re.fullmatch(rb"CapEff:\s+[0-9a-f]{16}",fields[0]) is not None,stage)
+              require(int(fields[0].split()[1],16)&(1<<12)!=0,stage)
+              stage="LO_PRECHECK"
+              exact_lo(stage,False)
+              stage="LO_SET"
+              same(stage)
+              require(ip(["link","set","dev","lo","up"],stage)==b"",stage)
+              stage="LO_POSTCHECK"
+              exact_lo(stage,True)
+              emit("LO_UP_PASS")
+              stage="ORIGINAL_ROUTE"
+              routes(stage)
+              emit("ORIGINAL_ROUTE_PASS")
+              stage="INNER_FINAL"
+              exact_lo(stage,True)
+              routes(stage)
+              same(stage)
+              emit("INNER_FINAL_PASS")
+          except (OSError,ValueError,KeyError,TypeError,IndexError,subprocess.SubprocessError):
+              hold(stage)
+          '''
+          # Strip ten YAML indentation spaces from the embedded source via
+          # the YAML literal block itself; child text starts at column zero.
+          try:
+              event()
+              check(os.getuid()==os.geteuid() and os.getuid()>0 and
+                    os.getgid()==os.getegid() and os.getgid()>0,"OUTER_ID")
+              for name,target in (("/usr/bin/unshare","/usr/bin/unshare"),
+                                  ("/bin/bash","/usr/bin/bash"),
+                                  ("/usr/sbin/ip","/usr/sbin/ip"),
+                                  ("/usr/bin/python3","/usr/bin/python3.12")):
+                  check(tool(name,target),"OUTER_TOOL")
+              outer_net,outer_user=ns("net"),ns("user")
+              netfd=os.open("/proc/self/ns/net",os.O_RDONLY|os.O_CLOEXEC)
+              userfd=os.open("/proc/self/ns/user",os.O_RDONLY|os.O_CLOEXEC)
+              check(fd_ns(netfd)==outer_net and fd_ns(userfd)==outer_user,"OUTER_NAMESPACE")
+          except (OSError,ValueError,KeyError,TypeError,RuntimeError):
+              hold("OUTER_PREFLIGHT")
+          observed_image=os.environ.get("ImageVersion","")
+          if not observed_image:
+              emit("IMAGE_VERSION_UNAVAILABLE")
+          elif observed_image=="20261129.29.1":
+              emit("IMAGE_VERSION_MATCH")
+          else:
+              emit("IMAGE_VERSION_DIFFERENT")
+          emit("OUTER_PASS")
+          cmd=["/usr/bin/unshare","--user","--map-root-user","--net","--","/bin/bash","-c",
+               'exec /usr/bin/python3 -I -B -c "$1" "$2" "$3" "$4" "$5" "$6" "$7"',
+               "diagnostic",CHILD,*map(str,(*outer_net,*outer_user,os.getuid(),os.getgid()))]
+          deadline=time.monotonic()+15
+          try:
+              child=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,start_new_session=True,env=ENV,close_fds=True,cwd="/")
+          except (OSError,ValueError):
+              hold("UNSHARE_START")
+          selector=None
+          buffers=[bytearray(),bytearray()]
+          def exited():
+              status=os.waitid(os.P_PID,child.pid,os.WEXITED|os.WNOHANG|os.WNOWAIT)
+              if status is None: return False
+              if status.si_pid!=child.pid: raise RuntimeError("CHILD")
+              return True
+          failure=None
+          try:
+              selector=selectors.DefaultSelector()
+              selector.register(child.stdout,selectors.EVENT_READ,0)
+              selector.register(child.stderr,selectors.EVENT_READ,1)
+              while True:
+                  if time.monotonic()>=deadline: failure="DEADLINE";break
+                  if not selector.get_map() and exited(): break
+                  for key,_ in selector.select(timeout=.05):
+                      chunk=os.read(key.fileobj.fileno(),4096)
+                      if not chunk: selector.unregister(key.fileobj);continue
+                      if len(buffers[key.data])+len(chunk)>CAP:
+                          failure="STREAM_CAP";break
+                      buffers[key.data].extend(chunk)
+                  if failure: break
+          except (OSError,ValueError,RuntimeError):
+              failure="CHILD_OBSERVATION"
+          finally:
+              if selector is not None:
+                  try: selector.close()
+                  except OSError: failure="CHILD_OBSERVATION"
+          # Retain direct child PID anchor until all possible group signaling
+          # is over. Never signal group after observed exit.
+          if failure:
+              try:
+                  if not exited() and os.getpgid(child.pid)==child.pid and os.getsid(child.pid)==child.pid:
+                      if not exited(): os.killpg(child.pid,signal.SIGKILL)
+              except (OSError,RuntimeError):
+                  pass
+          try:
+              code=child.wait(timeout=2)
+          except subprocess.TimeoutExpired:
+              hold("CHILD_UNREAPED")
+          try:
+              os.killpg(child.pid,0)
+          except ProcessLookupError:
+              group_absent=True
+          except OSError:
+              group_absent=False
+          else:
+              group_absent=False
+          check(group_absent,"GROUP_UNKNOWN")
+          try:
+              check(ns("net")==outer_net==fd_ns(netfd) and ns("user")==outer_user==fd_ns(userfd),
+                    "OUTER_DRIFT")
+          except (OSError,ValueError):
+              hold("OUTER_DRIFT")
+          finally:
+              os.close(netfd);os.close(userfd)
+          emit("UNSHARE_START")
+          emit("EXACT_DIRECT_RETIRED_OUTER_UNCHANGED")
+          # No raw output or stderr text is emitted.
+          emit("BYTES_STDOUT_"+str(len(buffers[0]))+"_STDERR_"+str(len(buffers[1])))
+          if failure: hold(failure)
+          check(time.monotonic()<deadline,"LATE")
+          raw=bytes(buffers[0])
+          if not raw:
+              hold("UNSHARE_OR_EXEC_ADMISSION")
+          try:
+              text=raw.decode("ascii","strict")
+          except UnicodeDecodeError:
+              hold("MARKER_GRAMMAR")
+          check(text.endswith("\n") and "\r" not in text,"MARKER_GRAMMAR")
+          rows=text[:-1].split("\n")
+          success=["ENTERED","DISTINCT_PASS","ONLY_LO_PASS","LO_UP_PASS","ORIGINAL_ROUTE_PASS","INNER_FINAL_PASS"]
+          allowed_holds={1:{"DISTINCT"},2:{"ONLY_LO"},3:{"LO_CAPABILITY","LO_PRECHECK","LO_SET","LO_POSTCHECK"},
+                         4:{"ORIGINAL_ROUTE"},5:{"INNER_FINAL"}}
+          if rows==success:
+              check(code==0 and not buffers[1],"TERMINAL")
+              for row in rows: emit(row)
+              emit("PASS_ORIGINAL_ROUTE_ONLY")
+              raise SystemExit(0)
+          if len(rows)>=2 and rows[-1].startswith("HOLD_"):
+              n=len(rows)-1
+              check(n in allowed_holds and rows[:-1]==success[:n] and
+                    rows[-1][5:] in allowed_holds[n] and code==1,"MARKER_GRAMMAR")
+              for row in rows[:-1]: emit(row)
+              hold(rows[-1][5:])
+          # Incomplete valid prefix can result from stock tool/exec failure;
+          # no specific predicate is inferred from partial markers.
+          if 0<len(rows)<len(success) and rows==success[:len(rows)] and code!=0:
+              for row in rows: emit(row)
+              hold("INCOMPLETE_PREFIX_"+str(len(rows)))
+          hold("MARKER_GRAMMAR")
+          PY
