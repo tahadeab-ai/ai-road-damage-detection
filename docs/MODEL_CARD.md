@@ -57,11 +57,20 @@ Real-time, edge-based road pavement hazard detection executed on smartphone devi
   - `Class 2`: `D20_alligator_crack` (Alligator Crack)
   - `Class 3`: `D40_pothole` (Pothole)
   - Excluded: `D30` (paint blur/rutting), `D50` (manholes), `Repair` (healthy maintenance patches).
-- **Data Partitions**: Stratified splits (80% train, 10% validation, 10% test).
+- **Recorded split method**: The checked-in [dataset notebook](../notebooks/colab/01_dataset_pipeline.ipynb) shuffles individual image records within each country (seed 42; nominal 75% train, 15% validation, remainder test) and excludes records with no retained target boxes. This does not demonstrate geographic or sequence disjointness, representative clean-negative coverage, or the actual split used for the published models. The historical 80/10/10 ratio is not substantiated by a model-linked split receipt. See [dataset provenance limits](DATASETS.md#5-recorded-split-method-and-evaluation-limits).
 
 ---
 
 ## 5. Empirical Evaluation Results (Colab GPU Tested)
+
+**Provenance limitation:** The [experiment summary](experiments_summary.json) records the reported Colab results and ephemeral checkpoint paths, but does not bind the exact evaluated checkpoint to an immutable image/group split manifest or the published export hashes. GitHub release asset metadata for [v1.1.1](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/tag/v1.1.1) and [v2.4.0](https://github.com/tahadeab-ai/ai-road-damage-detection/releases/tag/v2.4.0) and the [Hugging Face model card at revision 1235dea8](https://huggingface.co/tahadhiab/velopath-road-damage-yolo11/blob/1235dea8860be58c42551856458e33169195ac7e/README.md) report matching identities for these TFLite exports:
+
+| Published export | Size (bytes) | SHA-256 |
+| :--- | ---: | :--- |
+| `road_damage_yolo11n_float16.tflite` | 3,253,707 | `bd6b503facc461b230096a20efd60cabb71a3c1361f6d80e1c640f17a8fea805` |
+| `yolo11n_int8.tflite` | 3,169,867 | `c9e96a6c569aa28116ebd639bd7aa2d21f7239d84e74a717e3a0c08996a23595` |
+
+Matching publication metadata identifies the reported exports, but is not evidence that the metrics below were obtained on these exact files or on a geographically independent holdout. No published weight bytes were re-downloaded or re-evaluated for this documentation review. The historical numerical results are retained unchanged; actual leakage, deployment accuracy and clean-road false-positive performance remain unverified for these exact exports.
 
 | Evaluation Metric | Value | Reference Standard |
 | :--- | :---: | :--- |

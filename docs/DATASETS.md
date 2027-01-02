@@ -86,24 +86,25 @@ h &= \frac{y_{\max} - y_{\min}}{H}
 
 ---
 
-## 5. Zero-Leakage Geographic Partitioning Strategy
+## 5. Recorded Split Method and Evaluation Limits
 
-Standard random image splitting introduces severe spatial and temporal leakage because consecutive frames captured by the same collection vehicle appear in both training and validation sets.
+The checked-in [dataset notebook](../notebooks/colab/01_dataset_pipeline.ipynb), sections 6–7, collects records by country, excludes records without retained target bounding boxes, shuffles individual image records within each country using seed 42, and allocates approximately 75% to training, 15% to validation and the remainder to testing. This is a country-stratified image-level split, not a geographically or temporally disjoint group split. The notebook does not assign records by prefecture, corridor, route or acquisition session.
 
-To guarantee true real-world generalization:
-- **Train Set (75%)**: Japan (Prefectures 1–4) + India (Urban Sectors 1–6).
-- **Validation Set (15%)**: Czech Republic (Corridors A–C) + Japan (Prefecture 5).
-- **Hold-out Test Set (10%)**: India (Rural Regional Roads) + Czech Republic (Corridor D).
+Images with no retained target boxes are skipped rather than deliberately retained as negative examples. The notebook therefore does not establish representative coverage of damage-free roads or false-positive performance on such roads. An excluded record is not necessarily a verified damage-free image.
 
-This ensures the model is evaluated on road environments, asphalt textures, and camera mounts it has **never observed during training**.
+The notebook's exported manifest records aggregate counts, class instances and resolution profiles, not exact split membership, content digests or a checkpoint/model-digest association. The separate [sequence split utility](../src/road_damage/data/split_generator.py) groups by filename-derived keys, but the notebook does not invoke it. Neither its presence nor a random seed proves geographic disjointness of a historical training run.
+
+**Required for a future independently reproducible evaluation:** preserve genuine acquisition-group metadata and unique image identifiers/digests, record disjoint split membership, audit duplicate and near-duplicate images across splits, keep reviewed representative negative images, and bind the frozen dataset/split manifest and evaluation receipt to exact checkpoint and exported model hashes. Separate geographic holdouts should be reported only after their group identities and disjointness have been verified.
+
+The present repository evidence does not establish that the published models were trained using the notebook's split, nor does it establish that their training/evaluation split leaked. Treat published benchmark values as historical reported results until the exact model-to-split provenance is recovered.
 
 ---
 
 ## 6. Colab Ephemeral Execution Protocol
 
-The complete pipeline is codified in [`ai/colab/01_dataset_pipeline.ipynb`](../ai/colab/01_dataset_pipeline.ipynb):
+The recorded pipeline is in [`notebooks/colab/01_dataset_pipeline.ipynb`](../notebooks/colab/01_dataset_pipeline.ipynb):
 1. Downloads partitions to `/content/raw_rdd2022/`.
 2. Normalizes, audits, and converts annotations to `/content/roadguard_rdd2022/`.
-3. Validates distribution metrics and writes `dataset_manifest.json`.
-4. Saves final dataset ZIP and manifests directly to Google Drive (`/content/drive/MyDrive/RoadGuard_AI/datasets/`).
+3. Writes aggregate distribution counts and `dataset_manifest.json` (not a per-image split receipt).
+4. Attempts to copy `data.yaml` and the aggregate manifest to the configured Google Drive output directory; the notebook does not export a final dataset ZIP in this cell.
 5. Zero MB of raw image data is stored on the local git repository.
